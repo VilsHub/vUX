@@ -1,0 +1,58 @@
+OLD_SECTION
+(none: new file)
+NEW_SECTION
+{
+    "blockSections": {},
+    "routes": {
+        "default": {
+            "pattern": "/",
+            "target": "/display/home.html",
+            "protected": false,
+            "authURL": "",
+            "skipInCacheBuilder": true,
+            "path": "/",
+            "group": "",
+            "pageTitle": "Home | vUX SPA example",
+            "pageSections": {},
+            "flush": []
+        },
+        "user": {
+            "pattern": "/user/;id:[0-9]+",
+            "target": "/display/user.html",
+            "protected": false,
+            "authURL": "",
+            "skipInCacheBuilder": true,
+            "path": "/user",
+            "group": "",
+            "pageTitle": "User | vUX SPA example",
+            "pageSections": {},
+            "flush": []
+        },
+        "broken": {
+            "pattern": "/broken",
+            "target": "/display/missing.html",
+            "protected": false,
+            "authURL": "",
+            "skipInCacheBuilder": true,
+            "path": "/broken",
+            "group": "",
+            "pageTitle": "Broken | vUX SPA example",
+            "pageSections": {},
+            "flush": []
+        },
+        "table": {
+            "pattern": "/table",
+            "target": "/display/table.html",
+            "protected": false,
+            "authURL": "",
+            "skipInCacheBuilder": true,
+            "path": "/table",
+            "group": "",
+            "pageTitle": "Live table | vUX SPA example",
+            "pageSections": {},
+            "flush": []
+        }
+    }
+}
+REASON
+New: the example's routes as data, moved out of main.js.

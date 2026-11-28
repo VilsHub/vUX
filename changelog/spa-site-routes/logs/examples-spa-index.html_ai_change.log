@@ -1,0 +1,22 @@
+OLD_SECTION (lines 215-215)
+            This page reads it from <code>/version.json</code> before <code>initialize()</code>.
+NEW_SECTION (lines 215-215)
+            This page reads it from <code>/site/version.json</code> before <code>initialize()</code>.
+
+OLD_SECTION (lines 226-226)
+                                <code>examples/spa/version.json</code> on disk and press <b>Check</b>.</li>
+NEW_SECTION (lines 226-226)
+                                <code>examples/spa/site/version.json</code> on disk and press <b>Check</b>.</li>
+
+OLD_SECTION (lines 242-242)
+                            <button id="btnCheck">Check /version.json</button>
+NEW_SECTION (lines 242-242)
+                            <button id="btnCheck">Check /site/version.json</button>
+
+OLD_SECTION (lines 266-266)
+                    <pre class="snip">const res = await fetch("/version.json", { cache: "no-store" });
+NEW_SECTION (lines 266-266)
+                    <pre class="snip">const res = await fetch("/site/version.json", { cache: "no-store" });
+
+REASON
+The page text named /version.json; the file is now /site/version.json.

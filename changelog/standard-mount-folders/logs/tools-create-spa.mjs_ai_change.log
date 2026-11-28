@@ -1,0 +1,7 @@
+OLD_SECTION
+(none: the file is new in create-spa-tool)
+NEW_SECTION
+| \`frameworks/<name>/\` | (add when needed) CSS and font kits the app only links, such as an icon font: mount it here and link it from \`display/sections/head.html\` |
+
+REASON
+The generated README's layout table states the same rule and says where an icon font would go.

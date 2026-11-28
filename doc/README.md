@@ -25,6 +25,7 @@ A consuming page declares a single module script and tells vUX where the library
 | Guide | Module | Description |
 |---|---|---|
 | [Core utilities](core.md) | `vUX-core.js` | `$$` and the `$$.sm()` manipulators: selection, classes, slides, flips, tweens, filters, delegated events, countdowns, breakpoints, the global helpers and built-in extensions |
+| [App structure](app-structure.md) | (all SPAs) | The standard layout of a vUX single-page app: the shell, sections and contents in `display/`, assets, the routes as data in `site/routes.json`, `lib/` and `frameworks/`, the serving rules, and the `create-spa` generator |
 | [SPA Engine, setup & routing](spa-engine.md) | `vUX-spaEngine.js` | Build a single-page application: routes, dynamic route parameters, sections, caching, history |
 | [Progress Indicator](progress-indicator.md) | `vUX-progressIndicator.js` | Linear, circular and grid loading indicators; pairing with SPA navigation |
 | [Skeleton](skeleton.md) | `vUX-skeleton.js` | Placeholder screens derived from your own template, with timing that never flashes on a fast load or flickers on a slow one |

@@ -1,0 +1,12 @@
+OLD_SECTION (lines 13-12)
+(none)
+NEW_SECTION (lines 13-13)
+- SPA guide section "Standard app layout": the standard layout for a vUX SPA (`display/` for the shell, sections and route contents, `assets/` for stylesheets, scripts and images), with the routes kept as data in `site/routes.json` and the release id in `site/version.json`, and how `main.js` attaches each route's callbacks by route name
+
+OLD_SECTION (lines 44-43)
+(none)
+NEW_SECTION (lines 45-45)
+- SPA example keeps its routes in `site/routes.json` and its release id in `site/version.json`, as the standard app layout does, and its server answers 404 for a missing file under `/site/` instead of the app shell
+
+REASON
+Release-facing record of the new guide section (Added) and the example change (Changed).

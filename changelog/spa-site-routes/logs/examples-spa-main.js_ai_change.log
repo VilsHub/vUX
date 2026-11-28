@@ -1,0 +1,167 @@
+OLD_SECTION (lines 44-44)
+// The build id of the release the server is currently serving. no-store skips the HTTP
+NEW_SECTION (lines 44-56)
+// The routes: /site/routes.json, the engine's routeConfigs as data. no-store, so an edited file is
+// read on the next load. Returns null when it is missing or not JSON.
+async function fetchRoutes(){
+    try {
+        var res = await fetch("/site/routes.json", { cache: "no-store" });
+        if (!res.ok) return null;
+        return await res.json();
+    } catch (e) {
+        return null;
+    }
+}
+
+// The build id of the release the server is currently serving (/site/version.json). no-store skips the HTTP
+
+OLD_SECTION (lines 50-50)
+        var res = await fetch("/version.json", { cache: "no-store" });
+NEW_SECTION (lines 62-62)
+        var res = await fetch("/site/version.json", { cache: "no-store" });
+
+OLD_SECTION (lines 137-150)
+    var routeConfigs = {
+        blockSections: {},
+        routes: {
+            default: {
+                pattern: "/",
+                target: "/display/home.html",
+                protected: false,
+                authURL: "",
+                skipInCacheBuilder: true,
+                path: "/",
+                group: "",
+                pageTitle: "Home | vUX SPA example",
+                pageSections: {},
+                flush: []
+NEW_SECTION (lines 149-167)
+    // The routes are data in /site/routes.json, the standard vUX SPA layout (see doc/spa-engine.md,
+    // "Standard app layout"): "user" has a dynamic pattern (named param "id", validated by regex) and
+    // "broken" a target that does not exist, to show config.errorCallback. JSON holds no functions,
+    // so the callbacks are attached below by route name.
+    var routeConfigs = await fetchRoutes();
+    if (routeConfigs == null){
+        demoLog("[boot] /site/routes.json could not be loaded: the engine was not started");
+        return;
+    }
+
+    var routeCallbacks = {
+        user: {
+            clickLoadCallbacks: {
+                showUser: function(element, routeName, callbackKey, params){
+                    completeLoadProgress();
+                    markNav();
+                    openAtTop();
+                    reportParamRecovery("clickLoadCallback 'showUser'", element, routeName, callbackKey, params);
+                }
+
+OLD_SECTION (lines 152-171)
+            user: {
+                pattern: "/user/;id:[0-9]+", // named param "id", validated by regex
+                target: "/display/user.html",
+                protected: false,
+                authURL: "",
+                skipInCacheBuilder: true,
+                path: "/user",
+                group: "",
+                pageTitle: "User | vUX SPA example",
+                pageSections: {},
+                flush: [],
+                clickLoadCallbacks: {
+                    showUser: function(element, routeName, callbackKey, params){
+                        completeLoadProgress();
+                        markNav();
+                        openAtTop();
+                        reportParamRecovery("clickLoadCallback 'showUser'", element, routeName, callbackKey, params);
+                    }
+                },
+                historyCallbacks: {}
+NEW_SECTION (lines 169-182)
+            historyCallbacks: {}
+        },
+        broken: {
+            clickLoadCallbacks: {},
+            historyCallbacks: {}
+        },
+        table: {
+            clickLoadCallbacks: {
+                showTable: function(element, routeName, callbackKey, params){
+                    completeLoadProgress();
+                    markNav();
+                    openAtTop();
+                    tablePage.mount();
+                }
+
+OLD_SECTION (lines 173-212)
+            // a route whose fragment does not exist, to show config.errorCallback
+            broken: {
+                pattern: "/broken",
+                target: "/display/missing.html",
+                protected: false,
+                authURL: "",
+                skipInCacheBuilder: true,
+                path: "/broken",
+                group: "",
+                pageTitle: "Broken | vUX SPA example",
+                pageSections: {},
+                flush: [],
+                clickLoadCallbacks: {},
+                historyCallbacks: {}
+            },
+            table: {
+                pattern: "/table",
+                target: "/display/table.html",
+                protected: false,
+                authURL: "",
+                skipInCacheBuilder: true,
+                path: "/table",
+                group: "",
+                pageTitle: "Live table | vUX SPA example",
+                pageSections: {},
+                flush: [],
+                clickLoadCallbacks: {
+                    showTable: function(element, routeName, callbackKey, params){
+                        completeLoadProgress();
+                        markNav();
+                        openAtTop();
+                        tablePage.mount();
+                    }
+                },
+                historyCallbacks: {},
+                // exit hook: fired before this route's content is replaced by another route
+                exitCallback: function(routeName, params){
+                    demoLog("[exit] leaving route '" + routeName + "'");
+                    tablePage.destroy();
+                }
+NEW_SECTION (lines 184-188)
+            historyCallbacks: {},
+            // exit hook: fired before this route's content is replaced by another route
+            exitCallback: function(routeName, params){
+                demoLog("[exit] leaving route '" + routeName + "'");
+                tablePage.destroy();
+
+OLD_SECTION (lines 216-215)
+(none)
+NEW_SECTION (lines 192-194)
+    for (var name in routeCallbacks){
+        if (routeConfigs.routes[name] != undefined) Object.assign(routeConfigs.routes[name], routeCallbacks[name]);
+    }
+
+OLD_SECTION (lines 273-273)
+    setReleaseStatus(build != null ? "booted on release " + build : "no /version.json, cacheVersion unset", build != null ? "run" : "err");
+NEW_SECTION (lines 252-252)
+    setReleaseStatus(build != null ? "booted on release " + build : "no /site/version.json, cacheVersion unset", build != null ? "run" : "err");
+
+OLD_SECTION (lines 296-296)
+        if (latest == null) { setReleaseStatus("could not read /version.json", "err"); return; }
+NEW_SECTION (lines 275-275)
+        if (latest == null) { setReleaseStatus("could not read /site/version.json", "err"); return; }
+
+OLD_SECTION (lines 298-298)
+        applyVersion(latest, "/version.json");
+NEW_SECTION (lines 277-277)
+        applyVersion(latest, "/site/version.json");
+
+REASON
+The example hardcoded routeConfigs in main.js. It now fetches /site/routes.json (the standard layout) and attaches the user/broken/table callbacks by route name; the release id is read from /site/version.json.

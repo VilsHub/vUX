@@ -1,0 +1,22 @@
+OLD_SECTION (lines 5-5)
+- **Routing**: a static default route (`/`) and a dynamic route `/user/;id:[0-9]+` with a named, regex-validated parameter delivered to the callbacks (`params.id`).
+NEW_SECTION (lines 5-5)
+- **Routing**: a static default route (`/`) and a dynamic route `/user/;id:[0-9]+` with a named, regex-validated parameter delivered to the callbacks (`params.id`). The routes are data in `site/routes.json`, as in the standard app layout (see the guide's "Standard app layout"); `main.js` fetches the file and attaches each route's callbacks by route name.
+
+OLD_SECTION (lines 12-12)
+- **Shipping a new release**: section 02 reads `/version.json` before `initialize()` and passes its `build` to `config.cacheVersion`, so a cache built under another release is emptied at boot. Its controls set a new version on the running engine, re-read `version.json`, or call `clearCache()`, beside a live view of the engine's `sessionStorage` keys. Clicking User 7 before and after shows the difference: the progress bar appears only when the fragment is fetched.
+NEW_SECTION (lines 12-12)
+- **Shipping a new release**: section 02 reads `/site/version.json` before `initialize()` and passes its `build` to `config.cacheVersion`, so a cache built under another release is emptied at boot. Its controls set a new version on the running engine, re-read `site/version.json`, or call `clearCache()`, beside a live view of the engine's `sessionStorage` keys. Clicking User 7 before and after shows the difference: the progress bar appears only when the fragment is fetched.
+
+OLD_SECTION (lines 45-45)
+The bundled server provides what any real vUX SPA deployment needs: a history fallback (unknown paths serve `index.html`) and the library reachable at the path declared in `data-library-root` (here `/lib/vUX/`, mapped to the repo root). It also maps `/shared/` to [`../shared/`](../shared/) for the example design system, and injects 0.7s of artificial latency on fragment fetches so the progress bar is visible on a local machine.
+NEW_SECTION (lines 45-45)
+The bundled server provides what any real vUX SPA deployment needs: a history fallback (unknown paths serve `index.html`) and the library reachable at the path declared in `data-library-root` (here `/lib/vUX/`, mapped to the repo root). A missing file under `/site/` (`routes.json`, `version.json`) is a 404 too, never the app shell. It also maps `/shared/` to [`../shared/`](../shared/) for the example design system, and injects 0.7s of artificial latency on fragment fetches so the progress bar is visible on a local machine.
+
+OLD_SECTION (lines 49-49)
+`version.json` in this folder stands in for the file a deploy script writes. With the page open, change its `build` value on disk and press **Check /version.json**: the engine's cache keys empty, and the next route visit fetches from the server again. Reloading the page picks up the new value at boot instead. Change it back to `demo-1` when you are done.
+NEW_SECTION (lines 49-49)
+`site/version.json` stands in for the file a deploy script writes. With the page open, change its `build` value on disk and press **Check /site/version.json**: the engine's cache keys empty, and the next route visit fetches from the server again. Reloading the page picks up the new value at boot instead. Change it back to `demo-1` when you are done.
+
+REASON
+Documents that the routes come from site/routes.json, the new version.json path, and the 404 for a missing /site/ file.

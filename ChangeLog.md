@@ -10,6 +10,9 @@
 - SPA example "Broken link": a route whose fragment is missing, showing `config.errorCallback`; the example's server answers 404 for a missing fragment instead of the app shell
 - README section "vUX and React": a table of React's features against vUX, marking each as available, partial, a gap, or not required in vUX
 - Runnable ProgressIndicator example (examples/progressindicator/): a request bar loading pages on a loop with its fill, slow, crawl and complete phases shown, a playground over every progress type and style key, one instance per card for a save, a preview and a sync, the space resolution through the data attribute, teardown and every validation error on demand
+- SPA guide section "Standard app layout": the standard layout for a vUX SPA (`display/` for the shell, sections and route contents, `assets/` for stylesheets, scripts and images), with the routes kept as data in `site/routes.json` and the release id in `site/version.json`, and how `main.js` attaches each route's callbacks by route name
+- App generator `tools/create-spa.mjs` (Node 18+, no dependencies): creates a working single-page app in the standard app layout, with two routes and a not-found page, block and page sections, global and per-page stylesheets, `site/routes.json` and `site/version.json`, an entry module that starts each route's controller at boot, after a link and on Back or Forward, and a dev server with the SPA fallback and the `site/` serving rules; `lib/vUX` is linked to the library or copied with `--copy`
+- App structure guide (doc/app-structure.md): the standard layout of a vUX single-page app in one place, with the shell, `site/routes.json` and the entry module as the app generator writes them, why each part of the wiring is there, the four serving rules, how to add a page, and every generator option; the SPA guide's "Standard app layout" section now summarises it
 
 ## Fixed
 - SPAEngine Back and Forward no longer throw when the link that made the history entry is gone (it sat in content another route replaced) or had no id; the entry is restored as one with no originating link
@@ -41,6 +44,8 @@
 - README "Documentation" section now lists every module with its guide and example page, how to run the examples, and where the release notes are, instead of saying documentation is coming soon
 - The core file is now `src/vUX-core-4.1.0.js`; a page that imports `src/vUX-core-4.0.0.js` directly must switch to the new name (or import `vUX-core.js`, which follows the version)
 - Progress Indicator guide documents `destroy()`, running several instances on one page, and why a space keeps the markup built by its first `showProgress()`
+- SPA example keeps its routes in `site/routes.json` and its release id in `site/version.json`, as the standard app layout does, and its server answers 404 for a missing file under `/site/` instead of the app shell
+- SPA guide "Standard app layout" names where external code goes: `lib/<name>/` for JavaScript libraries the app imports (vUX itself), `frameworks/<name>/` for CSS and font kits it only links, each mounted at its own name and kept at the same path by a deploy build; the app generator's README says the same
 
 ## v4.0.0
 ## Added

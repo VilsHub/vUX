@@ -1,0 +1,6 @@
+OLD_SECTION
+(none: new file)
+NEW_SECTION
+doc/app-structure.md (the standard app layout guide; see the file)
+REASON
+The standard lived as one section of the SPA Engine guide. It now has its own guide, so it can be found from the index and the docs site's Reference, and its code is the generator's own output.

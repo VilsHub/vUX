@@ -1,0 +1,7 @@
+OLD_SECTION
+`tools/create-spa.mjs` generates a vUX SPA in the standard app layout (see the SPA Engine guide, "Standard app layout"): ...
+NEW_SECTION
+`tools/create-spa.mjs` generates a vUX SPA in the standard app layout (see the [App structure](doc/app-structure.md) guide): ...
+
+REASON
+The generator section links the new guide instead of the SPA guide section.

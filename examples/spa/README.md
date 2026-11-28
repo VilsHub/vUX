@@ -2,14 +2,14 @@
 
 A minimal single-page application built with `SPAEngine` and `ProgressIndicator`. It demonstrates:
 
-- **Routing**: a static default route (`/`) and a dynamic route `/user/;id:[0-9]+` with a named, regex-validated parameter delivered to the callbacks (`params.id`).
+- **Routing**: a static default route (`/`) and a dynamic route `/user/;id:[0-9]+` with a named, regex-validated parameter delivered to the callbacks (`params.id`). The routes are data in `site/routes.json`, as in the standard app layout (see the [App structure](../../doc/app-structure.md) guide); `main.js` fetches the file and attaches each route's callbacks by route name.
 - **Progress indication**: a linear style-3 bar across the top of the viewport, shown by `spa.config.preClickCallback` when a fragment is fetched from the server and completed by the load callbacks. Cached navigations show no bar.
 - **Per-link data attributes**: the "User 8" link uses `data-cache="false"` (re-fetch every time) and `data-add-to-history="false"` (URL and history untouched).
 - **Live table island**: the "/table" route mounts a `DataView` (`vUX-dataView.js`) with 500 keyed rows: sort and filter without rebuilding, a ticker updating 50 cells every 100ms, and a benchmark button comparing 200 targeted updates against a full 500-row rebuild.
 - **Load errors**: the "Broken link" route points at a fragment that does not exist (`server.py` answers 404 for a missing `/display/` file instead of the app shell). `spa.config.errorCallback` logs it as `[error]`; the content on screen, the URL and the page title stay as they were.
 - **Route teardown**: leaving the table route fires the route's `exitCallback`, which stops the ticker and destroys the view; all other routes fall back to the global `config.exitCallback`.
 
-- **Shipping a new release**: section 02 reads `/version.json` before `initialize()` and passes its `build` to `config.cacheVersion`, so a cache built under another release is emptied at boot. Its controls set a new version on the running engine, re-read `version.json`, or call `clearCache()`, beside a live view of the engine's `sessionStorage` keys. Clicking User 7 before and after shows the difference: the progress bar appears only when the fragment is fetched.
+- **Shipping a new release**: section 02 reads `/site/version.json` before `initialize()` and passes its `build` to `config.cacheVersion`, so a cache built under another release is emptied at boot. Its controls set a new version on the running engine, re-read `site/version.json`, or call `clearCache()`, beside a live view of the engine's `sessionStorage` keys. Clicking User 7 before and after shows the difference: the progress bar appears only when the fragment is fetched.
 - **Scroll restoration**: section 03 shows what `config.restoreScroll` keeps: a live table of `window.scrollY`, the `scrollY` the engine saved in the current history entry, `history.length` and the last restore (saved position against where the page landed, also logged as `[scroll]`). **Open User 7 from here** leaves from the current position; Back, Forward or a reload then bring it back. The `config.restoreScroll` checkbox reloads the page with `?restoreScroll=0` (the setting is applied at `initialize()`) to compare against the engine leaving scroll alone. The example's click callbacks open each new route at the top (`openAtTop()`), because the engine itself never scrolls on a link click.
 - **Validation**: the buttons in section 04 build throwaway engines to show how `initialize()` refuses an incomplete setup, how `dataAttributeNames`/`classes` reject unknown keys, and how `cacheVersion` rejects an empty value.
 
@@ -42,11 +42,11 @@ If you open the page the wrong way, it says so: a notice at the top explains wha
 disappears once the engine boots. The page's own stylesheet is deliberately linked with a relative
 path so that even the misconfigured case is legible.
 
-The bundled server provides what any real vUX SPA deployment needs: a history fallback (unknown paths serve `index.html`) and the library reachable at the path declared in `data-library-root` (here `/lib/vUX/`, mapped to the repo root). It also maps `/shared/` to [`../shared/`](../shared/) for the example design system, and injects 0.7s of artificial latency on fragment fetches so the progress bar is visible on a local machine.
+The bundled server provides what any real vUX SPA deployment needs: a history fallback (unknown paths serve `index.html`) and the library reachable at the path declared in `data-library-root` (here `/lib/vUX/`, mapped to the repo root). A missing file under `/site/` (`routes.json`, `version.json`) is a 404 too, never the app shell. It also maps `/shared/` to [`../shared/`](../shared/) for the example design system, and injects 0.7s of artificial latency on fragment fetches so the progress bar is visible on a local machine.
 
 ## Trying a release
 
-`version.json` in this folder stands in for the file a deploy script writes. With the page open, change its `build` value on disk and press **Check /version.json**: the engine's cache keys empty, and the next route visit fetches from the server again. Reloading the page picks up the new value at boot instead. Change it back to `demo-1` when you are done.
+`site/version.json` stands in for the file a deploy script writes. With the page open, change its `build` value on disk and press **Check /site/version.json**: the engine's cache keys empty, and the next route visit fetches from the server again. Reloading the page picks up the new value at boot instead. Change it back to `demo-1` when you are done.
 
 ## Styling
 

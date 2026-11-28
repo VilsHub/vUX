@@ -1,0 +1,63 @@
+OLD_SECTION (lines 52-51)
+(none)
+NEW_SECTION (lines 52-108)
+
+## Standard app layout
+
+The standard layout for a vUX SPA, so every app reads the same way:
+
+```
+index.html or display/index.html   the one HTML page: the shell with the mount points
+display/sections/<name>.html       block sections, mounted for every route (head links, header, footer)
+display/pages/<page>/contents/     each route's content (the route's target)
+display/pages/<page>/sections/     the route's own page sections (its stylesheet links, a menu)
+assets/css/global/                 stylesheets for every route (large/medium/small.css behind media attributes)
+assets/css/pages/<page>/           a route's own stylesheets, linked from its page section
+assets/js/src/main.js              the entry module: loads the routes, attaches callbacks, starts the engine
+assets/js/pages/<page>/            a route's controller (the functions its callbacks call)
+assets/imgs/                       images
+site/routes.json                   the routes: routeConfigs as data
+site/version.json                  the release id, { "build": "..." } (see "New releases")
+lib/vUX/                           the vUX library (and any other JavaScript library the app imports)
+frameworks/<name>/                 CSS and font kits the app links (an icon font, a form stylesheet kit)
+```
+
+**External code is mounted in two folders, by what it is**, each at its own name and served at the same path:
+
+- `lib/<name>/` holds JavaScript libraries the app imports: `lib/vUX/`, booted with `data-library-root="/lib/vUX/"`.
+- `frameworks/<name>/` holds CSS and font kits the app only links: an icon font (`frameworks/vicon/style.css`), a form stylesheet kit.
+
+Something that ships both goes by how the app uses it: if pages import its JavaScript, it belongs in `lib/`; if they only link its stylesheets or fonts, in `frameworks/`. Each mount is a relative symlink to the library's checkout (one source of truth) or a copy of the files the browser loads, and a build that stages the app for deploy keeps the same two folders, so the paths in the code are the paths on the server.
+
+**The routes live in `site/routes.json`**, the `routeConfigs` object (`blockSections` and `routes`) as plain data, and `site/` holds the app's JSON files. JSON cannot hold functions, so `main.js` fetches the file and attaches each route's callbacks by route name before handing it to the engine:
+
+```js
+// A missing file can come back as the SPA fallback page (HTML, status 200): treat a failed
+// request or a body that is not JSON as "routes missing" and say so instead of booting.
+let routeConfigs;
+try {
+    const res = await fetch("/site/routes.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    routeConfigs = await res.json();
+} catch (e) {
+    document.body.textContent = "The app could not be loaded. Reload the page to try again.";
+    throw e;
+}
+
+// The callbacks, keyed by route name; routes.json carries everything else
+const routeCallbacks = {
+    user: {
+        clickLoadCallbacks: { showUser: (element, routeName, key, params) => { $$.ss("#uid").innerText = params.id; } }
+    }
+};
+for (const name in routeCallbacks) Object.assign(routeConfigs.routes[name], routeCallbacks[name]);
+
+spa.config.routeConfigs = routeConfigs;
+```
+
+Every route that a link with a click-callback attribute points at needs a `clickLoadCallbacks` object (empty is fine) in `routeCallbacks`: the engine looks the key up in it. Serve `site/*.json` with `Cache-Control: no-store`, so a changed route or release is seen on the next load, and where the server allows it, let a missing file there answer 404 rather than the SPA fallback page (the guard above covers servers that cannot). The Quick start below writes the same object inline to keep it on one screen.
+
+**Generate the layout** with `node tools/create-spa.mjs <dir> --name "My App"` from the library's folder. It writes a working app in this layout: two routes and a not-found page, a header block section, a page section with its own stylesheet, the global stylesheets, `site/routes.json`, `site/version.json`, an entry module that starts each route's controller at boot, after a link and on Back or Forward, and a zero-dependency dev server (`node server.js`) with the SPA fallback, a 404 for a missing `/site/` or `/display/` file and `no-store` on `site/*.json`. `lib/vUX` is a relative symlink to the library (`--copy` copies it instead, `--lib <path>` picks another checkout); `--port` sets the server's port. Run it from a vUX checkout (the `dist/<version>/` builds have no `tools/`); on Windows, linking needs Developer Mode or an elevated shell, otherwise use `--copy`.
+
+REASON
+The layout named lib/vUX but no rule for other external code; apps used lib/ and frameworks/ by habit. The guide now states the rule: lib/<name>/ for imported JavaScript, frameworks/<name>/ for linked CSS and font kits, a kit with both by its main use, and a deploy build keeps both folders.

@@ -1,0 +1,6 @@
+OLD_SECTION
+(none: new file)
+NEW_SECTION
+tools/create-spa.mjs (476 lines; see the file)
+REASON
+New: an app generator for the standard app layout. Starting a vUX SPA by hand meant copying the layout, the routes.json shape and the main.js wiring (bootCallback dispatch, a click fallback and a history callback, so a controller runs however its page is reached; the not-found route; the non-JSON guard) from the guide; mistakes there (a controller that only runs at boot) were found in practice. The tool writes a working app, with a dev server that applies the serving rules.

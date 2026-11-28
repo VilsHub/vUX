@@ -1,0 +1,8 @@
+OLD_SECTION (lines 44-43)
+(none)
+NEW_SECTION (lines 46-47)
+- SPA example keeps its routes in `site/routes.json` and its release id in `site/version.json`, as the standard app layout does, and its server answers 404 for a missing file under `/site/` instead of the app shell
+- SPA guide "Standard app layout" names where external code goes: `lib/<name>/` for JavaScript libraries the app imports (vUX itself), `frameworks/<name>/` for CSS and font kits it only links, each mounted at its own name and kept at the same path by a deploy build; the app generator's README says the same
+
+REASON
+Release-facing record (Changed).

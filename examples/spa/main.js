@@ -41,13 +41,25 @@ function showLoadCount(){
     document.querySelector("#loadCount").textContent = loads;
 }
 
-// The build id of the release the server is currently serving. no-store skips the HTTP
+// The routes: /site/routes.json, the engine's routeConfigs as data. no-store, so an edited file is
+// read on the next load. Returns null when it is missing or not JSON.
+async function fetchRoutes(){
+    try {
+        var res = await fetch("/site/routes.json", { cache: "no-store" });
+        if (!res.ok) return null;
+        return await res.json();
+    } catch (e) {
+        return null;
+    }
+}
+
+// The build id of the release the server is currently serving (/site/version.json). no-store skips the HTTP
 // cache: a cached copy of the file that announces new releases would announce nothing.
 // Returns null when the file is missing or not JSON (e.g. the SPA fallback served
 // index.html instead), so a broken check never blocks boot.
 async function fetchBuild(){
     try {
-        var res = await fetch("/version.json", { cache: "no-store" });
+        var res = await fetch("/site/version.json", { cache: "no-store" });
         return (await res.json()).build;
     } catch (e) {
         return null;
@@ -134,85 +146,51 @@ async function run(){
         if (uid && params) uid.textContent = params.id;
     }
 
-    var routeConfigs = {
-        blockSections: {},
-        routes: {
-            default: {
-                pattern: "/",
-                target: "/display/home.html",
-                protected: false,
-                authURL: "",
-                skipInCacheBuilder: true,
-                path: "/",
-                group: "",
-                pageTitle: "Home | vUX SPA example",
-                pageSections: {},
-                flush: []
-            },
-            user: {
-                pattern: "/user/;id:[0-9]+", // named param "id", validated by regex
-                target: "/display/user.html",
-                protected: false,
-                authURL: "",
-                skipInCacheBuilder: true,
-                path: "/user",
-                group: "",
-                pageTitle: "User | vUX SPA example",
-                pageSections: {},
-                flush: [],
-                clickLoadCallbacks: {
-                    showUser: function(element, routeName, callbackKey, params){
-                        completeLoadProgress();
-                        markNav();
-                        openAtTop();
-                        reportParamRecovery("clickLoadCallback 'showUser'", element, routeName, callbackKey, params);
-                    }
-                },
-                historyCallbacks: {}
-            },
-            // a route whose fragment does not exist, to show config.errorCallback
-            broken: {
-                pattern: "/broken",
-                target: "/display/missing.html",
-                protected: false,
-                authURL: "",
-                skipInCacheBuilder: true,
-                path: "/broken",
-                group: "",
-                pageTitle: "Broken | vUX SPA example",
-                pageSections: {},
-                flush: [],
-                clickLoadCallbacks: {},
-                historyCallbacks: {}
-            },
-            table: {
-                pattern: "/table",
-                target: "/display/table.html",
-                protected: false,
-                authURL: "",
-                skipInCacheBuilder: true,
-                path: "/table",
-                group: "",
-                pageTitle: "Live table | vUX SPA example",
-                pageSections: {},
-                flush: [],
-                clickLoadCallbacks: {
-                    showTable: function(element, routeName, callbackKey, params){
-                        completeLoadProgress();
-                        markNav();
-                        openAtTop();
-                        tablePage.mount();
-                    }
-                },
-                historyCallbacks: {},
-                // exit hook: fired before this route's content is replaced by another route
-                exitCallback: function(routeName, params){
-                    demoLog("[exit] leaving route '" + routeName + "'");
-                    tablePage.destroy();
+    // The routes are data in /site/routes.json, the standard vUX SPA layout (see doc/app-structure.md): "user" has a dynamic pattern (named param "id", validated by regex) and
+    // "broken" a target that does not exist, to show config.errorCallback. JSON holds no functions,
+    // so the callbacks are attached below by route name.
+    var routeConfigs = await fetchRoutes();
+    if (routeConfigs == null){
+        demoLog("[boot] /site/routes.json could not be loaded: the engine was not started");
+        return;
+    }
+
+    var routeCallbacks = {
+        user: {
+            clickLoadCallbacks: {
+                showUser: function(element, routeName, callbackKey, params){
+                    completeLoadProgress();
+                    markNav();
+                    openAtTop();
+                    reportParamRecovery("clickLoadCallback 'showUser'", element, routeName, callbackKey, params);
                 }
+            },
+            historyCallbacks: {}
+        },
+        broken: {
+            clickLoadCallbacks: {},
+            historyCallbacks: {}
+        },
+        table: {
+            clickLoadCallbacks: {
+                showTable: function(element, routeName, callbackKey, params){
+                    completeLoadProgress();
+                    markNav();
+                    openAtTop();
+                    tablePage.mount();
+                }
+            },
+            historyCallbacks: {},
+            // exit hook: fired before this route's content is replaced by another route
+            exitCallback: function(routeName, params){
+                demoLog("[exit] leaving route '" + routeName + "'");
+                tablePage.destroy();
             }
         }
     };
+    for (var name in routeCallbacks){
+        if (routeConfigs.routes[name] != undefined) Object.assign(routeConfigs.routes[name], routeCallbacks[name]);
+    }
 
     spa.config.classes = { spaLink: "spa-link" };
     spa.config.dataAttributeNames = {
@@ -270,7 +248,7 @@ async function run(){
         renderCacheTable();
     }
     document.querySelector("#verInput").value = build || "";
-    setReleaseStatus(build != null ? "booted on release " + build : "no /version.json, cacheVersion unset", build != null ? "run" : "err");
+    setReleaseStatus(build != null ? "booted on release " + build : "no /site/version.json, cacheVersion unset", build != null ? "run" : "err");
     showVersion();
 
     // Setting cacheVersion on a running engine is how an open tab picks up a release:
@@ -293,9 +271,9 @@ async function run(){
     });
     document.querySelector("#btnCheck").addEventListener("click", async function(){
         var latest = await fetchBuild();
-        if (latest == null) { setReleaseStatus("could not read /version.json", "err"); return; }
+        if (latest == null) { setReleaseStatus("could not read /site/version.json", "err"); return; }
         document.querySelector("#verInput").value = latest;
-        applyVersion(latest, "/version.json");
+        applyVersion(latest, "/site/version.json");
     });
     document.querySelector("#btnClear").addEventListener("click", function(){
         spa.clearCache();

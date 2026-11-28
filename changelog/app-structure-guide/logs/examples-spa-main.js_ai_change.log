@@ -1,0 +1,8 @@
+OLD_SECTION
+    // The routes are data in /site/routes.json, the standard vUX SPA layout (see doc/spa-engine.md,
+    // "Standard app layout"): "user" has a dynamic pattern (named param "id", validated by regex) and
+NEW_SECTION
+    // The routes are data in /site/routes.json, the standard vUX SPA layout (see doc/app-structure.md): "user" has a dynamic pattern (named param "id", validated by regex) and
+
+REASON
+The comment points at the new guide (one comment line; no code changed).

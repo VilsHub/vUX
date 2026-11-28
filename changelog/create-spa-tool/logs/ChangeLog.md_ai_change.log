@@ -1,0 +1,8 @@
+OLD_SECTION (lines 13-12)
+(none)
+NEW_SECTION (lines 13-14)
+- SPA guide section "Standard app layout": the standard layout for a vUX SPA (`display/` for the shell, sections and route contents, `assets/` for stylesheets, scripts and images), with the routes kept as data in `site/routes.json` and the release id in `site/version.json`, and how `main.js` attaches each route's callbacks by route name
+- App generator `tools/create-spa.mjs` (Node 18+, no dependencies): creates a working single-page app in the standard app layout, with two routes and a not-found page, block and page sections, global and per-page stylesheets, `site/routes.json` and `site/version.json`, an entry module that starts each route's controller at boot, after a link and on Back or Forward, and a dev server with the SPA fallback and the `site/` serving rules; `lib/vUX` is linked to the library or copied with `--copy`
+
+REASON
+Release-facing record of the generator (Added).

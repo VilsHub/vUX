@@ -1,0 +1,9 @@
+<vUX>
+doc/spa-engine.md
+ChangeLog.md
+examples/spa/main.js
+examples/spa/index.html
+examples/spa/README.md
+examples/spa/server.py
+examples/spa/site/routes.json (new)
+examples/spa/site/version.json (moved from examples/spa/version.json)

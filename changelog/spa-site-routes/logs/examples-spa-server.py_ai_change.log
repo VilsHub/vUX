@@ -1,0 +1,15 @@
+OLD_SECTION (lines 42-42)
+        # /display/ is a real 404, so the engine reports it (config.errorCallback, "Broken link")
+NEW_SECTION (lines 42-43)
+        # /display/ is a real 404, so the engine reports it (config.errorCallback, "Broken link"),
+        # and so is a missing file under /site/ (routes.json, version.json), never the app shell
+
+OLD_SECTION (lines 44-45)
+        if missing and self.path.startswith("/display/"):
+            self.send_error(404, "No such route fragment")
+NEW_SECTION (lines 45-46)
+        if missing and (self.path.startswith("/display/") or self.path.startswith("/site/")):
+            self.send_error(404, "No such file")
+
+REASON
+A missing file under /site/ answered the app shell (SPA fallback), which the page would parse as JSON. It now answers 404, like a missing /display/ fragment.

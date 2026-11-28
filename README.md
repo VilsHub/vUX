@@ -224,6 +224,17 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000/examples/<name>/index.html`. Each example folder has a `README.md` describing its sections. The SPA example needs its own dev server; its README says how to start it.
 
+### Starting a single-page app
+
+`tools/create-spa.mjs` generates a vUX SPA in the standard app layout (see the [App structure](doc/app-structure.md) guide): the shell, block and page sections, two routes and a not-found page, global and per-page stylesheets, `site/routes.json` and `site/version.json`, an entry module with every callback path wired, and a dev server with the serving rules a deployment needs. Node 18+, no dependencies:
+
+```bash
+node tools/create-spa.mjs ../my-app --name "My App"   # links lib/vUX to this checkout; --copy copies it
+cd ../my-app && node server.js                         # http://localhost:8080/
+```
+
+Run it from a vUX checkout: the `dist/<version>/` builds do not include `tools/`. On Windows, linking needs Developer Mode or an elevated shell; without either, use `--copy`.
+
 ### Release notes
 
 [`ChangeLog.md`](ChangeLog.md) lists every addition, fix, removal and rename per release. Check it before relying on an API name from an older version: many constructors and properties were renamed between v2 and v4.

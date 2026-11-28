@@ -50,6 +50,10 @@ Rules for SPA links:
 - Give each link an `id`: the engine uses it to re-associate history entries with the link on back/forward navigation, to find the link's history callback and content node. A link without an id, or one that is no longer in the page (it sat in content another route has replaced), is restored as an entry with no originating link: the route's `historyCallbacks.default` runs and the default content node is used.
 - The click handler matches the clicked element itself, so keep SPA links free of child elements (no `<span>` or `<img>` inside the anchor).
 
+## Standard app layout
+
+A vUX SPA keeps one layout: `display/` for the shell, the block sections and each route's contents and page sections; `assets/` for stylesheets, scripts and images; `site/routes.json` for the routes as data and `site/version.json` for the release id; `lib/` and `frameworks/` for external code. `main.js` fetches `routes.json` and attaches each route's callbacks by route name, since JSON holds no functions. The layout, the wiring, the serving rules and the generator (`node tools/create-spa.mjs my-app`) are described in full in [App structure](app-structure.md). The Quick start below writes the routes inline to keep the engine on one screen.
+
 ## Quick start
 
 ```js
@@ -286,11 +290,11 @@ Since the cache lives in `sessionStorage`, it resets when the browser tab is clo
 
 Because a reload does not clear the cache, a user who keeps a tab open goes on seeing the fragments it cached before you deployed. Tie the cache to a release with `config.cacheVersion`:
 
-1. Publish a file the server never caches, e.g. `/version.json` containing `{ "build": "a1b2c3d" }`, and write a new value into it on every deploy: the commit hash from the deploy script is the usual choice.
+1. Publish a file the server never caches, `/site/version.json` in the standard layout, containing `{ "build": "a1b2c3d" }`, and write a new value into it on every deploy: the commit hash from the deploy script is the usual choice.
 2. Read it before `initialize()` and hand the value to the engine:
 
 ```js
-const res = await fetch("/version.json", { cache: "no-store" });
+const res = await fetch("/site/version.json", { cache: "no-store" });
 spa.config.cacheVersion = (await res.json()).build;
 spa.initialize();
 ```
@@ -302,7 +306,7 @@ At `initialize()` the engine compares it with the version it recorded the last t
 ```js
 document.addEventListener("visibilitychange", async () => {
     if (document.visibilityState !== "visible") return;
-    const res = await fetch("/version.json", { cache: "no-store" });
+    const res = await fetch("/site/version.json", { cache: "no-store" });
     spa.config.cacheVersion = (await res.json()).build;
 });
 ```

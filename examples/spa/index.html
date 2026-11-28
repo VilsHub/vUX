@@ -212,7 +212,7 @@ python3 server.py</pre>
             Everything the engine fetches stays in <code>sessionStorage</code>, and that survives a
             reload, even a hard one. <code>config.cacheVersion</code> ties the cache to a release: when
             the value changes, the engine empties its cache and the next navigation fetches fresh.
-            This page reads it from <code>/version.json</code> before <code>initialize()</code>.
+            This page reads it from <code>/site/version.json</code> before <code>initialize()</code>.
         </p>
         <div class="release-grid">
             <div>
@@ -223,7 +223,7 @@ python3 server.py</pre>
                             <li>Click <b>User 7</b>: fetched, so the progress bar shows.</li>
                             <li>Click it again from another route: served from cache, no bar.</li>
                             <li>Ship a release: type a new version below and set it, or edit
-                                <code>examples/spa/version.json</code> on disk and press <b>Check</b>.</li>
+                                <code>examples/spa/site/version.json</code> on disk and press <b>Check</b>.</li>
                             <li>Click <b>User 7</b>: the bar is back, because the cache was emptied.</li>
                         </ol>
                     </div>
@@ -239,7 +239,7 @@ python3 server.py</pre>
                             </div>
                         </div>
                         <div class="row">
-                            <button id="btnCheck">Check /version.json</button>
+                            <button id="btnCheck">Check /site/version.json</button>
                             <button class="danger" id="btnClear">clearCache()</button>
                         </div>
                     </div>
@@ -263,7 +263,7 @@ python3 server.py</pre>
                 </div>
                 <div class="panel">
                     <div class="panel-h"><span>in your app</span></div>
-                    <pre class="snip">const res = await fetch("/version.json", { cache: "no-store" });
+                    <pre class="snip">const res = await fetch("/site/version.json", { cache: "no-store" });
 spa.config.cacheVersion = (await res.json()).build;
 spa.initialize();
 

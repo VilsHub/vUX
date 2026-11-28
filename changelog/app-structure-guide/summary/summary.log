@@ -1,0 +1,12 @@
+FEATURE: app-structure-guide
+DATE: 2026-11-28
+SCOPE: give the standard app layout its own guide
+
+vUX library: doc/app-structure.md (new) holds the standard: layout tree and parts table, lib/ and
+frameworks/, the shell, site/routes.json, the entry module (quoted from the generator's output),
+why each part of the wiring exists, the four serving rules, adding a page, the generator and its
+options. doc/spa-engine.md keeps a summary that links it; doc/README.md, README.md, the SPA example
+and the generator point at it. The generated server.js now also serves frameworks/.
+
+Workspace: Apps/vux-docs shows it as the Reference page /reference/app-structure/ and links it from
+the Project structure page; root CLAUDE.md and the library's CLAUDE.md point at it.

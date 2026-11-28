@@ -1,0 +1,9 @@
+FEATURE: standard-mount-folders
+DATE: 2026-11-28
+SCOPE: add the lib/ versus frameworks/ rule to the standard app layout
+
+vUX library (docs only): doc/spa-engine.md "Standard app layout" lists lib/vUX/ and frameworks/<name>/
+in the layout and states the rule; the app generator's README table says the same; ChangeLog.md.
+Workspace: root CLAUDE.md ("Using Libraries and Frameworks from an App") and the vux-docs Project
+structure page carry the same rule. No paths changed: every app already uses lib/vUX and
+frameworks/vicon.

@@ -1,0 +1,7 @@
+OLD_SECTION
+(none)
+NEW_SECTION
+- App structure guide (doc/app-structure.md): the standard layout of a vUX single-page app in one place, with the shell, `site/routes.json` and the entry module as the app generator writes them, why each part of the wiring is there, the four serving rules, how to add a page, and every generator option; the SPA guide's "Standard app layout" section now summarises it
+
+REASON
+Release-facing record of the new guide (Added under v4.1.0).

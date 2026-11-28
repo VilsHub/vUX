@@ -1,0 +1,21 @@
+FEATURE: spa-site-routes
+DATE: 2026-11-28
+SCOPE: make site/routes.json (routes as data) part of the standard vUX SPA layout
+
+--------------------------------------------------------------------------------
+AFFECTED PROJECTS
+--------------------------------------------------------------------------------
+
+vUX library (no module code changed; vUX-spaEngine.js untouched):
+  - doc/spa-engine.md     new section "Standard app layout": display/, assets/, site/routes.json
+                          (routeConfigs as data, callbacks attached by route name in main.js),
+                          site/version.json; New releases uses /site/version.json.
+  - examples/spa/         routes loaded from site/routes.json, release id from site/version.json,
+                          server.py answers 404 for a missing /site/ file.
+
+Workspace apps following the same standard (changed alongside, outside this repo):
+  - Apps/envyte/envyte.app   site/routes.json + site/version.json, main.js attaches callbacks.
+  - Apps/vux-docs            dist/site/{routes,version,search}.json, source site/nav.json.
+
+Verified: the SPA example in headless Chrome (boot, User 7 click callback, live table, broken link
+errorCallback, table exitCallback, release id from site/version.json, 404 for a missing /site/ file).

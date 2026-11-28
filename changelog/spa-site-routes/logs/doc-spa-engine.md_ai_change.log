@@ -1,0 +1,67 @@
+OLD_SECTION (lines 52-51)
+(none)
+NEW_SECTION (lines 52-97)
+
+## Standard app layout
+
+The standard layout for a vUX SPA, so every app reads the same way:
+
+```
+index.html or display/index.html   the one HTML page: the shell with the mount points
+display/sections/<name>.html       block sections, mounted for every route (head links, header, footer)
+display/pages/<page>/contents/     each route's content (the route's target)
+display/pages/<page>/sections/     the route's own page sections (its stylesheet links, a menu)
+assets/css/global/                 stylesheets for every route (large/medium/small.css behind media attributes)
+assets/css/pages/<page>/           a route's own stylesheets, linked from its page section
+assets/js/src/main.js              the entry module: loads the routes, attaches callbacks, starts the engine
+assets/js/pages/<page>/            a route's controller (the functions its callbacks call)
+assets/imgs/                       images
+site/routes.json                   the routes: routeConfigs as data
+site/version.json                  the release id, { "build": "..." } (see "New releases")
+```
+
+**The routes live in `site/routes.json`**, the `routeConfigs` object (`blockSections` and `routes`) as plain data, and `site/` holds the app's JSON files. JSON cannot hold functions, so `main.js` fetches the file and attaches each route's callbacks by route name before handing it to the engine:
+
+```js
+// A missing file can come back as the SPA fallback page (HTML, status 200): treat a failed
+// request or a body that is not JSON as "routes missing" and say so instead of booting.
+let routeConfigs;
+try {
+    const res = await fetch("/site/routes.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    routeConfigs = await res.json();
+} catch (e) {
+    document.body.textContent = "The app could not be loaded. Reload the page to try again.";
+    throw e;
+}
+
+// The callbacks, keyed by route name; routes.json carries everything else
+const routeCallbacks = {
+    user: {
+        clickLoadCallbacks: { showUser: (element, routeName, key, params) => { $$.ss("#uid").innerText = params.id; } }
+    }
+};
+for (const name in routeCallbacks) Object.assign(routeConfigs.routes[name], routeCallbacks[name]);
+
+spa.config.routeConfigs = routeConfigs;
+```
+
+Every route that a link with a click-callback attribute points at needs a `clickLoadCallbacks` object (empty is fine) in `routeCallbacks`: the engine looks the key up in it. Serve `site/*.json` with `Cache-Control: no-store`, so a changed route or release is seen on the next load, and where the server allows it, let a missing file there answer 404 rather than the SPA fallback page (the guard above covers servers that cannot). The Quick start below writes the same object inline to keep it on one screen.
+
+OLD_SECTION (lines 289-289)
+1. Publish a file the server never caches, e.g. `/version.json` containing `{ "build": "a1b2c3d" }`, and write a new value into it on every deploy: the commit hash from the deploy script is the usual choice.
+NEW_SECTION (lines 335-335)
+1. Publish a file the server never caches, `/site/version.json` in the standard layout, containing `{ "build": "a1b2c3d" }`, and write a new value into it on every deploy: the commit hash from the deploy script is the usual choice.
+
+OLD_SECTION (lines 293-293)
+const res = await fetch("/version.json", { cache: "no-store" });
+NEW_SECTION (lines 339-339)
+const res = await fetch("/site/version.json", { cache: "no-store" });
+
+OLD_SECTION (lines 305-305)
+    const res = await fetch("/version.json", { cache: "no-store" });
+NEW_SECTION (lines 351-351)
+    const res = await fetch("/site/version.json", { cache: "no-store" });
+
+REASON
+The guide described the engine but not the app layout around it. The workspace's apps (envyte.app, vux-docs) now share one layout with the routes as data in site/routes.json; the guide makes that the standard layout, shows how callbacks are attached by route name (JSON holds no functions) with a guard for a missing or non-JSON routes file (the SPA fallback answers HTML with 200), notes that a keyed link's route needs a clickLoadCallbacks object, and moves the release id example to /site/version.json.
