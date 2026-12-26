@@ -5,7 +5,7 @@
 - `sitemap` settings in `site/routes.json`: the site's (`origin`, `name`, `image`, `notFound`, `contentNode`) and each route's (`description`, `title`, `image`, `lastmod`, `changefreq`, `priority`); a route without them, and every protected route, gets the plain shell marked `noindex` and is not listed
 - SPAEngine takes a full page over at boot without hiding it, keeps the stylesheets it arrived with, and does not add a section with `replaceOld: false` a second time
 - App generator: `sitemap` settings in the generated `site/routes.json`, `--origin`, the npm scripts `sitemap` and `full`, and `node server.js --full`, which serves the full pages with real 404s as a production server does
-- App structure guide section "Full pages and the sitemap": the settings, the tool, deploying, and the limits
+- App structure guide section "Full pages and the sitemap": the settings, an example `site/routes.json` with each kind of route and what it produces, the tool, deploying, and the limits
 
 ## Changed
 - README "vUX and React": ready-made pages for search engines are now available (Yes), and server rendering per request is listed as a gap instead of not required

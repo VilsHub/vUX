@@ -55,7 +55,7 @@ NEW_SECTION
 OLD_SECTION
 (none)
 NEW_SECTION
-The `sitemap` blocks are not for the engine, which ignores them: `create-sitemap` reads them (see [Full pages and the sitemap](#full-pages-and-the-sitemap)).
+The `sitemap` blocks are not for the engine, which ignores them: `create-sitemap` reads them. Every setting, with an example of each kind of route, is under [Full pages and the sitemap](#full-pages-and-the-sitemap).
 
 
 OLD_SECTION
@@ -93,7 +93,109 @@ And each route's:
 
 A route **with** a `sitemap` block (an empty one will do) gets a full page and a place in `sitemap.xml`. A route **without** one, or with `"sitemap": false`, gets the plain shell marked `noindex` and is not listed: right for a login or an account page. So does a protected route, whatever its settings: its content is never written into a page.
 
-Run it from the app, after every change to `display/` or `site/routes.json` and before every deploy:
+### Example: the `sitemap` settings in `site/routes.json`
+
+One route of each kind. To keep it short, `blockSections` and the route properties that have nothing to do with the sitemap (`skipInCacheBuilder`, `group`, `pageSections`, `flush`) are left out: keep yours, as in [The routes](#the-routes-siteroutesjson).
+
+```json
+{
+    "sitemap": {
+        "origin": "https://example.com",
+        "name": "My App",
+        "image": "/assets/imgs/preview.png",
+        "notFound": {
+            "target": "/display/pages/not-found/contents/not-found.html",
+            "title": "My App | Not found",
+            "description": "This page does not exist."
+        }
+    },
+    "routes": {
+        "default": {
+            "pattern": "/",
+            "target": "/display/pages/home/contents/home.html",
+            "path": "/",
+            "pageTitle": "My App | Home",
+            "sitemap": {
+                "description": "Plan your week in one place."
+            }
+        },
+        "about": {
+            "pattern": "/about",
+            "target": "/display/pages/about/contents/about.html",
+            "path": "/about",
+            "pageTitle": "My App | About",
+            "sitemap": {
+                "title": "About My App: who makes it and why",
+                "description": "The people behind My App.",
+                "image": "/assets/imgs/about-preview.png",
+                "lastmod": "2026-12-20"
+            }
+        },
+        "login": {
+            "pattern": "/login",
+            "target": "/display/pages/login/contents/login.html",
+            "path": "/login",
+            "pageTitle": "My App | Log in",
+            "sitemap": false
+        },
+        "account": {
+            "pattern": "/account",
+            "target": "/display/pages/account/contents/account.html",
+            "path": "/account",
+            "pageTitle": "My App | Account",
+            "protected": true,
+            "authURL": "/auth"
+        },
+        "user": {
+            "pattern": "/user/;id:[0-9]+",
+            "target": "/display/pages/user/contents/user.html",
+            "path": "/user/;id",
+            "pageTitle": "My App | User"
+        }
+    }
+}
+```
+
+| Route | Its settings | What it gets |
+|---|---|---|
+| `default` | A description | A full page, listed in `sitemap.xml` |
+| `about` | Every setting worth using | A full page with its own title and preview picture, listed with its date |
+| `login` | `false` | The plain shell, marked `noindex`, not listed |
+| `account` | None, and it is protected | The same: its content is never written into a page |
+| `user` | None: the pattern has a parameter | No page, only a rule that sends the shell |
+
+The `about` settings become these tags in the head of `sitemap/about.html`:
+
+```html
+<title>About My App: who makes it and why</title>
+<meta name="description" content="The people behind My App.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="My App">
+<meta property="og:title" content="About My App: who makes it and why">
+<meta property="og:description" content="The people behind My App.">
+<meta property="og:url" content="https://example.com/about">
+<meta property="og:image" content="https://example.com/assets/imgs/about-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://example.com/about">
+```
+
+And `sitemap/sitemap.xml` lists the two public routes:
+
+```xml
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://example.com/</loc>
+  </url>
+  <url>
+    <loc>https://example.com/about</loc>
+    <lastmod>2026-12-20</lastmod>
+  </url>
+</urlset>
+```
+
+### Writing the pages
+
+Run the tool from the app, after every change to `display/` or `site/routes.json` and before every deploy:
 
 ```bash
 node lib/vUX/tools/create-sitemap.mjs        # npm run sitemap in a generated app
