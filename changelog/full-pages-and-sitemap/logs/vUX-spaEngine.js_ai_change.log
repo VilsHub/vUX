@@ -1,0 +1,55 @@
+OLD_SECTION
+ * vUX JavaScript library v4.1.0
+NEW_SECTION
+ * vUX JavaScript library v4.2.0
+
+OLD_SECTION
+import "./src/vUX-core-4.1.0.js";
+NEW_SECTION
+import "./src/vUX-core-4.2.0.js";
+
+OLD_SECTION
+        let pageSections = Object.entries(targetRouteProperties.properties.pageSections || {});
+NEW_SECTION
+        let pageSections = Object.entries(targetRouteProperties.properties.pageSections || {}).filter(function(section){
+            return !(atBoot && fullPageRoute() === location.pathname && alreadyInPage(section[1]));
+        });
+
+OLD_SECTION
+        let uncloak         = cloakPage();
+NEW_SECTION
+        //A full page (tools/create-sitemap.mjs) arrives with its sections and content already in
+        //place: it stays visible while they are mounted again, and a section that adds to its mount
+        //point, instead of replacing what is there, is not added a second time.
+        let fullPage        = fullPageRoute() != null;
+        let uncloak         = fullPage ? function(){} : cloakPage();
+
+OLD_SECTION
+        let blockSections   = Object.entries(routeConfigs.blockSections || {});
+NEW_SECTION
+        let blockSections   = Object.entries(routeConfigs.blockSections || {}).filter(function(section){
+            return !(fullPage && alreadyInPage(section[1]));
+        });
+
+OLD_SECTION
+(none)
+NEW_SECTION
+    function fullPageRoute(){
+        //The route a full page was written for ("404" for the not-found page), or null on the shell
+        let mark = document.querySelector("meta[name='vux-full-page']");
+        return mark == null ? null : mark.content;
+    }
+
+    function alreadyInPage(section){
+        //Whether a full page still holds this section once the boot has mounted the rest: it adds to
+        //its mount point, and nothing mounted at boot empties that mount point or an element around it
+        if (section.replaceOld !== false) return false;
+        let target      = $$.ss(section.mountPoint);
+        let sections    = Object.values(routeConfigs.blockSections || {}).concat(Object.values(routeProperties.properties.pageSections || {}));
+        let emptied     = sections.filter(function(other){ return other.replaceOld !== false; }).map(function(other){ return $$.ss(other.mountPoint); });
+        return target != null && !emptied.concat(defaultContentNode).some(function(node){ return node != null && node.contains(target); });
+    }
+
+
+REASON
+A full page written by create-sitemap was hidden for the length of a fetch at boot, and its head section would be mounted twice. The engine now recognises such a page.

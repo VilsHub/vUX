@@ -1,4 +1,16 @@
 # Changelog
+## v4.2.0
+## Added
+- Full pages and a sitemap for single-page apps, `tools/create-sitemap.mjs` (Node 18+, no dependencies): writes a complete HTML page per route (its sections and content in place, its own title, description, canonical address and link preview), `sitemap.xml`, and the files for the root of the site (`robots.txt`, `404.html` and the `_redirects` rules that answer each route with its page) into the app's `sitemap/`, so search engines and link previews read every route
+- `sitemap` settings in `site/routes.json`: the site's (`origin`, `name`, `image`, `notFound`, `contentNode`) and each route's (`description`, `title`, `image`, `lastmod`, `changefreq`, `priority`); a route without them, and every protected route, gets the plain shell marked `noindex` and is not listed
+- SPAEngine takes a full page over at boot without hiding it, keeps the stylesheets it arrived with, and does not add a section with `replaceOld: false` a second time
+- App generator: `sitemap` settings in the generated `site/routes.json`, `--origin`, the npm scripts `sitemap` and `full`, and `node server.js --full`, which serves the full pages with real 404s as a production server does
+- App structure guide section "Full pages and the sitemap": the settings, the tool, deploying, and the limits
+
+## Changed
+- README "vUX and React": ready-made pages for search engines are now available (Yes), and server rendering per request is listed as a gap instead of not required
+- App generator: a full page stays readable when the app cannot be loaded, and the message shown without JavaScript says that parts of the app need it
+
 ## v4.1.0
 ## Added
 - Store module (`vUX-store.js`): shared state for the parts of a page that show the same data. Fields are declared in the initial state (a typo in `set()` throws), `config.computed` adds fields worked out from the others, `subscribe(fn, fields)` calls back only when a watched field changed, `batch()` announces several changes once, and `set()` returns the names of the fields that changed

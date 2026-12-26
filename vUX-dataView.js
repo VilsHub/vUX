@@ -1,5 +1,5 @@
 /*
- * vUX JavaScript library v4.1.0
+ * vUX JavaScript library v4.2.0
  * https://github.com/VilsHub/vUX
  *
  *
@@ -15,7 +15,7 @@ import { validateElement, validateFunction, validateObjectLiteral, validateStrin
 import {
     resolveTemplate, patchBindings, destroyInstance, reconcileList
 } from "./src/componentEngine.js";
-import "./src/vUX-core-4.1.0.js";
+import "./src/vUX-core-4.2.0.js";
 
 /***************************Data View*****************************/
 export function DataView(container) {

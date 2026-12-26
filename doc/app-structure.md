@@ -33,13 +33,15 @@ my-app/
   site/
     routes.json                      the routes: the engine's routeConfigs, as data
     version.json                     the release id: { "build": "..." }
+  sitemap/                           written by create-sitemap: a full page per route, sitemap.xml
+    _root/                             for the root of the site: robots.txt, 404.html, _redirects
   lib/vUX/                           JavaScript libraries the app imports
   frameworks/<name>/                 CSS and font kits the app only links (an icon font, a form stylesheet kit)
 ```
 
 | Part | Holds | Read by |
 |---|---|---|
-| `display/index.html` | The shell: empty mount points and one `<script type="module">` with `data-id="vUX"` and `data-library-root` | The browser, for every URL (the server's SPA fallback) |
+| `display/index.html` | The shell: empty mount points and one `<script type="module">` with `data-id="vUX"` and `data-library-root` | The browser, for every URL (the server's SPA fallback), or as part of a [full page](#full-pages-and-the-sitemap) |
 | `display/sections/` | Block sections: HTML mounted once per page load, whatever the route | The engine, from `blockSections` |
 | `display/pages/<page>/contents/` | The route's content, swapped into the content node on navigation | The engine, from the route's `target` |
 | `display/pages/<page>/sections/` | Page sections: HTML mounted with that route only, usually its `<link>` tags | The engine, from the route's `pageSections` |
@@ -49,6 +51,7 @@ my-app/
 | `assets/js/pages/<page>/` | Page controllers | `main.js`, which attaches their functions to the routes by name |
 | `site/routes.json` | `blockSections` and `routes`, as plain JSON | `main.js`, before the engine starts |
 | `site/version.json` | The release id | `main.js`, given to the engine as `config.cacheVersion` |
+| `sitemap/` | The [full pages](#full-pages-and-the-sitemap) and `sitemap.xml`; generated, never edited | Search engines, link previews, and the first request of each visit |
 | `lib/<name>/` | JavaScript libraries the app imports, `lib/vUX/` first | The shell's `data-library-root` and the modules' `import`s |
 | `frameworks/<name>/` | CSS and font kits the app only links | `<link>` tags in the head section |
 
@@ -63,7 +66,7 @@ A kit that ships both goes by its main use: if pages import its JavaScript, it b
 
 ## The shell
 
-`display/index.html` is the only HTML page. It holds the mount points and nothing the engine fills, plus the critical style it needs before any stylesheet arrives (the engine hides the page while it mounts, but the shell can paint before `main.js` runs):
+`display/index.html` is the only HTML page you write. It holds the mount points and nothing the engine fills, plus the critical style it needs before any stylesheet arrives (the engine hides the page while it mounts, but the shell can paint before `main.js` runs):
 
 ```html
 <!DOCTYPE html>
@@ -89,7 +92,7 @@ A kit that ships both goes by its main use: if pages import its JavaScript, it b
     <header id="header"></header>
     <main id="content"></main>
     <footer id="footer"></footer>
-    <noscript><p>This app needs JavaScript.</p></noscript>
+    <noscript><p>Parts of this app need JavaScript.</p></noscript>
 </body>
 </html>
 ```
@@ -100,6 +103,14 @@ The routes are the engine's `routeConfigs` object written as JSON: `blockSection
 
 ```json
 {
+    "sitemap": {
+        "origin": "https://example.com",
+        "name": "My App",
+        "notFound": {
+            "target": "/display/pages/not-found/contents/not-found.html",
+            "title": "My App | Not found"
+        }
+    },
     "blockSections": {
         "head": {
             "mountPoint": "head",
@@ -134,7 +145,10 @@ The routes are the engine's `routeConfigs` object written as JSON: `blockSection
                     "source": "/display/pages/home/sections/home-links.html"
                 }
             },
-            "flush": []
+            "flush": [],
+            "sitemap": {
+                "description": "The home page of My App."
+            }
         },
         "about": {
             "pattern": "/about",
@@ -148,11 +162,16 @@ The routes are the engine's `routeConfigs` object written as JSON: `blockSection
             "pageSections": {},
             "flush": [
                 "#pageLinks"
-            ]
+            ],
+            "sitemap": {
+                "description": "How My App is laid out."
+            }
         }
     }
 }
 ```
+
+The `sitemap` blocks are not for the engine, which ignores them: `create-sitemap` reads them (see [Full pages and the sitemap](#full-pages-and-the-sitemap)).
 
 `site/` holds the app's JSON files: `routes.json` and `version.json`. Keep other JSON the app fetches there too.
 
@@ -235,7 +254,8 @@ try {
     });
 } catch (e) {
     console.error(e);   // the reason, for you; the visitor gets the sentence below
-    document.body.textContent = "The app could not be loaded. Reload the page to try again.";
+    // (a full page, written by create-sitemap, stays readable without the engine)
+    if (!$$.ss("meta[name='vux-full-page']")) document.body.textContent = "The app could not be loaded. Reload the page to try again.";
 }
 ```
 
@@ -291,11 +311,95 @@ export function Home(){
 }
 ```
 
+## Full pages and the sitemap
+
+SPAEngine handles a route once the app is running. The **first** request for `/about` (a typed address, a reload, a result in a search engine) reaches the server before the engine exists, and a search engine or a link preview asks for each address on its own and may never run the app. With only the shell, they all get the same empty page. `tools/create-sitemap.mjs` writes a **full page** for each route instead: the shell with the route's sections and content already in their mount points and its own title, description, canonical address and link preview.
+
+Settings are in `site/routes.json`, in two places. The site's own, at the top level:
+
+| `sitemap` | Required | Description |
+|---|---|---|
+| `origin` | yes | The app's address, scheme and host only: `https://example.com`. `--origin` replaces it for one run |
+| `name` | no | The site's name in link previews |
+| `image` | no | The link preview picture, for routes without their own: a path or a full address (1200 x 630 pixels suits most services) |
+| `notFound` | no | `{ target, title, description }`: the contents of the not-found page, written as `404.html` |
+| `contentNode` | no | The content mount point, when it is not `#content` |
+
+And each route's:
+
+| `routes.<name>.sitemap` | Description |
+|---|---|
+| `description` | The page's description in search results and link previews. The tool notes a route without one |
+| `title` | A title for the full page, when it should differ from `pageTitle` (the engine sets `pageTitle` once it runs) |
+| `image` | The page's own link preview picture |
+| `lastmod` | The date of the last real change, `2026-01-31` |
+| `changefreq`, `priority` | Written to `sitemap.xml` as given. Google ignores both |
+
+A route **with** a `sitemap` block (an empty one will do) gets a full page and a place in `sitemap.xml`. A route **without** one, or with `"sitemap": false`, gets the plain shell marked `noindex` and is not listed: right for a login or an account page. So does a protected route, whatever its settings: its content is never written into a page.
+
+Run it from the app, after every change to `display/` or `site/routes.json` and before every deploy:
+
+```bash
+node lib/vUX/tools/create-sitemap.mjs        # npm run sitemap in a generated app
+```
+
+| Option | Does |
+|---|---|
+| `<app folder>` | The app (default: the current folder) |
+| `--origin https://example.com` | The app's address, in place of `sitemap.origin` |
+| `--out sitemap` | The folder to write, inside the app |
+
+It writes:
+
+| File | Holds |
+|---|---|
+| `sitemap/index.html`, `sitemap/about.html`, `sitemap/docs/start.html` | The pages of `/`, `/about` and `/docs/start` |
+| `sitemap/sitemap.xml` | The list of public addresses |
+| `sitemap/_root/_redirects` | One rule per route: which page answers which address |
+| `sitemap/_root/robots.txt` | Points search engines at `/sitemap/sitemap.xml`; they look for it at the root only |
+| `sitemap/_root/404.html` | The not-found page |
+
+The folder is replaced on each run, so a removed route leaves nothing behind (nor does a file you add to it); a folder the tool did not write is refused. A mistake in the settings (a misspelt key, a missing file, an unknown mount point) stops it before anything is written.
+
+**Deploying.** Serve `sitemap/` beside `display/`, `assets/`, `site/`, `lib/` and `frameworks/`, and put the files of `sitemap/_root/` at the root of the site. The server answers `/about` with `sitemap/about.html` while the address stays `/about`. On Cloudflare the `_redirects` file is all it takes (add your own rules after the generated ones):
+
+```text
+/ /sitemap/ 200
+/about /sitemap/about 200
+/sitemap/ / 301
+/about/ /about 301
+/sitemap/about /about 301
+/user/:id /display/ 200
+```
+
+Status 200 sends the page and keeps the address; 301 sends a visitor who opened a page at another address to the route. The last line is a route with parameters: it gets the shell, and the engine reads the address. The 200 rules on nginx, with the deployed folder as `root` (the 301 rules are left out; the canonical address in each page covers them for search engines):
+
+```nginx
+error_page 404 /404.html;
+location = /     { try_files /sitemap/index.html =404; }
+location /user/  { try_files $uri /display/index.html =404; }
+location /       { try_files $uri /sitemap$uri.html =404; }
+```
+
+In a generated app, `node server.js --full` applies the same rules locally. Submit `/sitemap/sitemap.xml` in Google Search Console as well: a sitemap in a folder covers the whole site only when it is submitted there or named in `robots.txt`.
+
+**In the browser.** A full page carries `<meta name="vux-full-page">` with its route. SPAEngine then mounts the route as usual, but keeps the page visible while it does, keeps the stylesheets already there, and does not add a section with `"replaceOld": false` a second time. Navigation after that is the same as from the shell.
+
+**Limits.**
+
+- A route whose pattern has parameters (`/user/;id:[0-9]+`) stands for many addresses, so it gets no page, only a rule that sends the shell: giving it a `sitemap` block is an error.
+- Mount points must be a tag name (`head`) or an `#id`, and in the shell itself.
+- Patterns are plain ASCII paths, and none may be the address of the app's own files (`/robots.txt`, `/assets/...`).
+- Cloudflare reads at most 2,000 fixed rules and 100 with parameters from `_redirects`. A route takes up to three fixed ones; the tool notes when a file goes over.
+- After a navigation in the app, the title follows the route, but the description, canonical address and link preview stay those of the page the visit began on. Search engines and previews ask for each address afresh, so they are not affected.
+- A `<script>` inside a fragment runs on the full page but never when the engine mounts it. The tool notes it: move the code to a controller.
+- The pages hold the fragments as written: what a controller adds at run time is not in them. Put text that must be found in the fragment.
+
 ## Serving the app
 
 The first rule is required; the other three are what to aim for, and the generated dev server applies all four:
 
-1. **The SPA fallback (required).** Any path that is not a file gets `display/index.html` (or `index.html` at the root), so a reload or a shared link on `/about` boots the app.
+1. **The SPA fallback, or full pages (required).** Any path that is not a file gets `display/index.html` (or `index.html` at the root), so a reload or a shared link on `/about` boots the app. With [full pages](#full-pages-and-the-sitemap), each route gets its own page and any other path `404.html` with status 404.
 2. **Only the public folders.** Serve `display/`, `assets/`, `site/`, `lib/` and `frameworks/`, never the app's own files (`server.js`, `package.json`) or dot-files. A deploy that stages only those folders meets it; a server that serves the whole project folder should block the rest.
 3. **A missing file is a 404.** In those folders a missing file should not get the shell, or a mistyped path shows up as a parse error instead of a 404. Where a static host cannot do this (an SPA fallback that answers every missing file with the shell), the `getJson()` guard still refuses the HTML it gets back.
 4. **`site/` is not cached.** Always fetch it with `cache: "no-store"`, as `main.js` does, and send `Cache-Control: no-store` for `site/*.json` where the host allows, so a proxy does not keep an old route or release either.
@@ -309,6 +413,7 @@ Write a new `build` into `site/version.json` on every deploy that changes anythi
 3. Give it a link with the `spa-link` class and an `id`, in the navigation or on a page.
 4. If it needs its own stylesheet, put it in `assets/css/pages/<page>/` and link it from `display/pages/<page>/sections/<page>-links.html`, mounted into `#pageLinks` through the route's `pageSections`.
 5. If it needs code, write a controller in `assets/js/pages/<page>/` and attach its functions to the route by name in `main.js`.
+6. If search engines should find it, add a `sitemap` block with its description to the route.
 
 ## Generating an app
 
@@ -324,8 +429,9 @@ cd ../my-app && node server.js        # http://localhost:8080/
 | `<dir>` | The folder to create. It must be empty or missing, and outside the vUX checkout it links |
 | `--name "My App"` | The app's name, used in titles and the header (default: the folder name) |
 | `--lib <path>` | The vUX checkout to mount at `lib/vUX` (default: the one the tool is in) |
-| `--copy` | Copy the library's browser files instead of linking it |
+| `--copy` | Copy the library's browser files (and `create-sitemap`) instead of linking it |
 | `--port 8080` | The dev server's port (`PORT` overrides it when the server starts) |
+| `--origin https://example.com` | The address the app will have, written to `sitemap.origin` |
 | `--force` | Write into a folder that already has files: generated files are overwritten and an existing `lib/vUX` is replaced (a copy loses any edits in it) |
 
 `lib/vUX` is a relative symlink to the library by default, worked out from the real paths of both, so it resolves wherever the app is opened from. On Windows a symlink needs Developer Mode or an elevated shell; without either the tool stops before writing the app's files and suggests `--copy` (with `--force`, an existing `lib/vUX` has already been removed by then).

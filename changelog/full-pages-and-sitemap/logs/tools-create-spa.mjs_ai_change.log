@@ -1,0 +1,143 @@
+OLD_SECTION
+//   node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX>] [--copy] [--port 8080] [--force]
+NEW_SECTION
+//   node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX>] [--copy] [--port 8080] [--origin https://example.com] [--force]
+
+OLD_SECTION
+(none)
+NEW_SECTION
+//   --origin   the address the app will have, for its full pages and sitemap.xml (sitemap.origin)
+
+OLD_SECTION
+    out('usage: node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX checkout>] [--copy] [--port 8080] [--force]');
+NEW_SECTION
+    out('usage: node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX checkout>] [--copy] [--port 8080] [--origin https://example.com] [--force]');
+
+OLD_SECTION
+const opts = { dir: null, name: null, lib: TOOL_ROOT, copy: false, port: 8080, force: false };
+NEW_SECTION
+const opts = { dir: null, name: null, lib: TOOL_ROOT, copy: false, port: 8080, origin: "", force: false };
+
+OLD_SECTION
+(none)
+NEW_SECTION
+    else if (a === "--origin") opts.origin = value();
+
+OLD_SECTION
+(none)
+NEW_SECTION
+if (opts.origin && !/^https?:\/\/[^\/?#\s]+\/?$/.test(opts.origin)) usage("--origin must be only a scheme and a host, such as https://example.com");
+
+OLD_SECTION
+    <noscript><p>This app needs JavaScript.</p></noscript>
+NEW_SECTION
+    <noscript><p>Parts of this app need JavaScript.</p></noscript>
+
+OLD_SECTION
+(none)
+NEW_SECTION
+    sitemap: {
+        origin: opts.origin,
+        name: NAME,
+        notFound: { target: "/display/pages/not-found/contents/not-found.html", title: NAME + " | Not found" }
+    },
+
+OLD_SECTION
+            flush: []
+NEW_SECTION
+            flush: [],
+            sitemap: { description: "The home page of " + NAME + "." }
+
+OLD_SECTION
+            flush: ["#pageLinks"]
+NEW_SECTION
+            flush: ["#pageLinks"],
+            sitemap: { description: "How " + NAME + " is laid out." }
+
+OLD_SECTION
+    document.body.textContent = "The app could not be loaded. Reload the page to try again.";
+NEW_SECTION
+    // (a full page, written by create-sitemap, stays readable without the engine)
+    if (!$$.ss("meta[name='vux-full-page']")) document.body.textContent = "The app could not be loaded. Reload the page to try again.";
+
+OLD_SECTION
+(none)
+NEW_SECTION
+// \`node server.js --full\` serves the full pages in sitemap/ instead of the shell, as a production
+// server does: run create-sitemap first. A path without a rule there gets 404.html with status 404.
+
+OLD_SECTION
+(none)
+NEW_SECTION
+const FULL = process.argv.includes("--full") ? path.join(ROOT, "sitemap") : null;
+if (FULL && !fs.existsSync(path.join(FULL, "index.html"))){
+    console.error("No full pages in sitemap/: run  node lib/vUX/tools/create-sitemap.mjs  first");
+    process.exit(1);
+}
+
+OLD_SECTION
+(none)
+NEW_SECTION
+//What a production server sends for a route, by the rules create-sitemap wrote: its full page, the
+//shell for a route with parameters, or 404.html with a real 404
+const RULES = !FULL ? [] : fs.readFileSync(path.join(FULL, "_root", "_redirects"), "utf8").split("\\n").filter((l) => l.startsWith("/")).map((l) => {
+    const [from, to, status] = l.split(" ");
+    const escaped = from.replace(/[.+^\${}()|[\\]\\\\]/g, "\\\\$&").replace(/:\\w+/g, "[^/]+");
+    return { match: new RegExp("^" + escaped + "$"), to: status === "301" ? to : null, file: to.endsWith("/") ? to + "index.html" : to + ".html" };
+});
+function fullPage(res, pathname){
+    if (pathname === "/sitemap/sitemap.xml") return send(res, 200, "application/xml", fs.readFileSync(path.join(FULL, "sitemap.xml")));
+    if (pathname === "/robots.txt") return send(res, 200, "text/plain", fs.readFileSync(path.join(FULL, "_root", "robots.txt")));
+    const rule = RULES.find((r) => r.match.test(pathname));
+    if (rule && rule.to) return send(res, 301, "text/plain", "", { Location: rule.to });
+    if (rule) return send(res, 200, TYPES[".html"], fs.readFileSync(path.join(ROOT, rule.file)));
+    const notFound = path.join(FULL, "_root", "404.html");
+    send(res, 404, TYPES[".html"], fs.existsSync(notFound) ? fs.readFileSync(notFound) : "Not found");
+}
+
+
+OLD_SECTION
+(none)
+NEW_SECTION
+    if (FULL) return fullPage(res, pathname);
+
+OLD_SECTION
+files["package.json"] = JSON.stringify({ name: path.basename(opts.dir).toLowerCase().replace(/[^a-z0-9._-]+/g, "-") || "vux-app", version: "0.1.0", private: true, type: "module", scripts: { start: "node server.js" } }, null, 2) + "\n";
+NEW_SECTION
+files["package.json"] = JSON.stringify({ name: path.basename(opts.dir).toLowerCase().replace(/[^a-z0-9._-]+/g, "-") || "vux-app", version: "0.1.0", private: true, type: "module", scripts: { start: "node server.js", sitemap: "node lib/vUX/tools/create-sitemap.mjs", full: "npm run sitemap && node server.js --full" } }, null, 2) + "\n";
+
+OLD_SECTION
+(none)
+NEW_SECTION
+| \`sitemap/\` | Written by \`npm run sitemap\`: a full page per route, \`sitemap.xml\`, and in \`_root/\` what goes to the root of the site. Never edit it |
+
+OLD_SECTION
+(none)
+NEW_SECTION
+5. If search engines should find it, a \`sitemap\` block with its description in the route.
+
+OLD_SECTION
+(none)
+NEW_SECTION
+Set \`sitemap.origin\` in \`site/routes.json\` to the app's address, then run \`npm run sitemap\` and deploy the
+\`sitemap/\` folder with the rest, with the files of \`sitemap/_root/\` at the root of the site: each route then arrives as a
+full page that search engines and link previews can read. \`node server.js --full\` shows the app served that way.
+
+
+OLD_SECTION
+get \`display/index.html\`, a missing file in those folders is a 404, \`site/*.json\` is \`no-store\`,
+NEW_SECTION
+get \`404.html\` with status 404 (without the full pages: \`display/index.html\`), a missing file in those folders is a 404, \`site/*.json\` is \`no-store\`,
+
+OLD_SECTION
+(none)
+NEW_SECTION
+sitemap/
+
+OLD_SECTION
+(none)
+NEW_SECTION
+    fs.cpSync(path.join(opts.lib, "tools/create-sitemap.mjs"), path.join(libLink, "tools/create-sitemap.mjs"));
+
+REASON
+Generated apps come with sitemap settings, the npm scripts and a dev server mode that serves the full pages.

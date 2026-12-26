@@ -1,0 +1,11 @@
+FEATURE: full-pages-and-sitemap
+DATE: 2026-12-26
+SCOPE: search engine support for vUX single-page apps
+
+vUX library: tools/create-sitemap.mjs (new) reads the "sitemap" settings in an app's site/routes.json and
+writes a full page per route and sitemap.xml into the app's sitemap/ (served as /sitemap/), with robots.txt,
+404.html and the _redirects rules for the root of the site in sitemap/_root/. SPAEngine takes such a page over without hiding it. create-spa writes the settings, npm scripts and a --full dev server mode.
+README "vUX and React" follows. Version 4.2.0.
+
+Workspace: Apps/vux-docs mentions it on the Project structure page and in the standard layout tutorial; the
+company site design (designs/company) uses it in place of its own page builder; root CLAUDE.md names it.

@@ -6,13 +6,14 @@
 //
 // Zero dependencies, Node 18+.
 //
-//   node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX>] [--copy] [--port 8080] [--force]
+//   node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX>] [--copy] [--port 8080] [--origin https://example.com] [--force]
 //
 //   <dir>      the folder to create (must be empty or missing, unless --force)
 //   --name     the app's name, used in titles and the header (default: the folder name)
 //   --lib      the vUX checkout to mount at lib/vUX (default: the one this tool sits in)
 //   --copy     copy the library instead of linking it (a relative symlink by default)
 //   --port     the dev server's port (default 8080)
+//   --origin   the address the app will have, for its full pages and sitemap.xml (sitemap.origin)
 //   --force    write into a folder that already has files: generated files are overwritten and an
 //              existing lib/vUX (a link, or a copy with any edits in it) is replaced
 import fs from "node:fs";
@@ -26,13 +27,13 @@ const TOOL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 function usage(message){
     const out = message ? console.error : console.log;
     if (message) out("create-spa: " + message + "\n");
-    out('usage: node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX checkout>] [--copy] [--port 8080] [--force]');
+    out('usage: node tools/create-spa.mjs <dir> [--name "My App"] [--lib <path to vUX checkout>] [--copy] [--port 8080] [--origin https://example.com] [--force]');
     out("  --force replaces generated files and an existing lib/vUX (a copy loses any edits in it)");
     process.exit(message ? 1 : 0);
 }
 
 const args = process.argv.slice(2);
-const opts = { dir: null, name: null, lib: TOOL_ROOT, copy: false, port: 8080, force: false };
+const opts = { dir: null, name: null, lib: TOOL_ROOT, copy: false, port: 8080, origin: "", force: false };
 for (let i = 0; i < args.length; i++){
     const a = args[i];
     const value = () => { if (i + 1 >= args.length) usage(a + " needs a value"); return args[++i]; };
@@ -41,6 +42,7 @@ for (let i = 0; i < args.length; i++){
     else if (a === "--lib") opts.lib = path.resolve(value());
     else if (a === "--copy") opts.copy = true;
     else if (a === "--port") opts.port = Number(value());
+    else if (a === "--origin") opts.origin = value();
     else if (a === "--force") opts.force = true;
     else if (a.startsWith("--")) usage("unknown option " + a);
     else if (opts.dir == null) opts.dir = path.resolve(a);
@@ -48,6 +50,7 @@ for (let i = 0; i < args.length; i++){
     else usage("more than one folder given (\"" + path.basename(opts.dir) + "\" and \"" + a + "\")");
 }
 if (!opts.dir) usage("no folder given");
+if (opts.origin && !/^https?:\/\/[^\/?#\s]+\/?$/.test(opts.origin)) usage("--origin must be only a scheme and a host, such as https://example.com");
 if (!Number.isInteger(opts.port) || opts.port < 1 || opts.port > 65535) usage("--port must be a number from 1 to 65535");
 if (!fs.existsSync(path.join(opts.lib, "vUX-spaEngine.js"))) usage(opts.lib + " is not a vUX checkout (no vUX-spaEngine.js)");
 if (fs.existsSync(opts.dir) && !fs.statSync(opts.dir).isDirectory()) usage(opts.dir + " exists and is not a folder");
@@ -91,7 +94,7 @@ files["display/index.html"] = `<!DOCTYPE html>
     <header id="header"></header>
     <main id="content"></main>
     <footer id="footer"></footer>
-    <noscript><p>This app needs JavaScript.</p></noscript>
+    <noscript><p>Parts of this app need JavaScript.</p></noscript>
 </body>
 </html>
 `;
@@ -157,6 +160,11 @@ files["display/pages/not-found/contents/not-found.html"] = `<article class="pros
 `;
 
 files["site/routes.json"] = JSON.stringify({
+    sitemap: {
+        origin: opts.origin,
+        name: NAME,
+        notFound: { target: "/display/pages/not-found/contents/not-found.html", title: NAME + " | Not found" }
+    },
     blockSections: {
         head: { mountPoint: "head", replaceOld: false, source: "/display/sections/head.html" },
         header: { mountPoint: "#header", replaceOld: true, source: "/display/sections/header.html" },
@@ -167,13 +175,15 @@ files["site/routes.json"] = JSON.stringify({
             pattern: "/", target: "/display/pages/home/contents/home.html", path: "/",
             pageTitle: NAME + " | Home", protected: false, authURL: "", skipInCacheBuilder: false, group: "",
             pageSections: { links: { mountPoint: "#pageLinks", replaceOld: true, source: "/display/pages/home/sections/home-links.html" } },
-            flush: []
+            flush: [],
+            sitemap: { description: "The home page of " + NAME + "." }
         },
         about: {
             pattern: "/about", target: "/display/pages/about/contents/about.html", path: "/about",
             pageTitle: NAME + " | About", protected: false, authURL: "", skipInCacheBuilder: false, group: "",
             pageSections: {},
-            flush: ["#pageLinks"]
+            flush: ["#pageLinks"],
+            sitemap: { description: "How " + NAME + " is laid out." }
         }
     }
 }, null, 4) + "\n";
@@ -255,7 +265,8 @@ try {
     });
 } catch (e) {
     console.error(e);   // the reason, for you; the visitor gets the sentence below
-    document.body.textContent = "The app could not be loaded. Reload the page to try again.";
+    // (a full page, written by create-sitemap, stays readable without the engine)
+    if (!$$.ss("meta[name='vux-full-page']")) document.body.textContent = "The app could not be loaded. Reload the page to try again.";
 }
 `;
 
@@ -365,6 +376,8 @@ files["server.js"] = `// Dev server for this vUX app: zero dependencies, Node 18
 //   - a missing file in one of those folders is a 404, never the shell;
 //   - site/*.json is sent no-store;
 //   - lib/vUX is followed when it is a symlink.
+// \`node server.js --full\` serves the full pages in sitemap/ instead of the shell, as a production
+// server does: run create-sitemap first. A path without a rule there gets 404.html with status 404.
 // For development it also answers /site/version.json with the newest change under display/, so an
 // edited fragment is fetched again on the next reload instead of coming from the engine's cache.
 import http from "node:http";
@@ -374,6 +387,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || ${opts.port};
+const FULL = process.argv.includes("--full") ? path.join(ROOT, "sitemap") : null;
+if (FULL && !fs.existsSync(path.join(FULL, "index.html"))){
+    console.error("No full pages in sitemap/: run  node lib/vUX/tools/create-sitemap.mjs  first");
+    process.exit(1);
+}
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
     ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon",
     ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf" };
@@ -396,6 +414,23 @@ const PUBLIC = ["/display/", "/assets/", "/site/", "/lib/", "/frameworks/"];
 function send(res, status, type, body, extra = {}){
     res.writeHead(status, Object.assign({ "Content-Type": type }, extra));
     res.end(body);
+}
+
+//What a production server sends for a route, by the rules create-sitemap wrote: its full page, the
+//shell for a route with parameters, or 404.html with a real 404
+const RULES = !FULL ? [] : fs.readFileSync(path.join(FULL, "_root", "_redirects"), "utf8").split("\\n").filter((l) => l.startsWith("/")).map((l) => {
+    const [from, to, status] = l.split(" ");
+    const escaped = from.replace(/[.+^\${}()|[\\]\\\\]/g, "\\\\$&").replace(/:\\w+/g, "[^/]+");
+    return { match: new RegExp("^" + escaped + "$"), to: status === "301" ? to : null, file: to.endsWith("/") ? to + "index.html" : to + ".html" };
+});
+function fullPage(res, pathname){
+    if (pathname === "/sitemap/sitemap.xml") return send(res, 200, "application/xml", fs.readFileSync(path.join(FULL, "sitemap.xml")));
+    if (pathname === "/robots.txt") return send(res, 200, "text/plain", fs.readFileSync(path.join(FULL, "_root", "robots.txt")));
+    const rule = RULES.find((r) => r.match.test(pathname));
+    if (rule && rule.to) return send(res, 301, "text/plain", "", { Location: rule.to });
+    if (rule) return send(res, 200, TYPES[".html"], fs.readFileSync(path.join(ROOT, rule.file)));
+    const notFound = path.join(FULL, "_root", "404.html");
+    send(res, 404, TYPES[".html"], fs.existsSync(notFound) ? fs.readFileSync(notFound) : "Not found");
 }
 
 http.createServer((req, res) => {
@@ -424,12 +459,13 @@ function handle(req, res){
     //A missing file in a public folder is a 404 (a mistyped stylesheet or module shows as one);
     //any other path is a route: the shell.
     if (isPublic) return send(res, 404, "text/plain", "Not found");
+    if (FULL) return fullPage(res, pathname);
     res.writeHead(200, { "Content-Type": TYPES[".html"] });
     fs.createReadStream(path.join(ROOT, "display", "index.html")).pipe(res);
 }
 `;
 
-files["package.json"] = JSON.stringify({ name: path.basename(opts.dir).toLowerCase().replace(/[^a-z0-9._-]+/g, "-") || "vux-app", version: "0.1.0", private: true, type: "module", scripts: { start: "node server.js" } }, null, 2) + "\n";
+files["package.json"] = JSON.stringify({ name: path.basename(opts.dir).toLowerCase().replace(/[^a-z0-9._-]+/g, "-") || "vux-app", version: "0.1.0", private: true, type: "module", scripts: { start: "node server.js", sitemap: "node lib/vUX/tools/create-sitemap.mjs", full: "npm run sitemap && node server.js --full" } }, null, 2) + "\n";
 
 files["README.md"] = `# ${NAME}
 
@@ -457,6 +493,7 @@ node server.js        # http://localhost:${opts.port}/
 | \`assets/imgs/\` | Images |
 | \`site/routes.json\` | The routes: the engine's routeConfigs, as data |
 | \`site/version.json\` | The release id; write a new \`build\` on every deploy |
+| \`sitemap/\` | Written by \`npm run sitemap\`: a full page per route, \`sitemap.xml\`, and in \`_root/\` what goes to the root of the site. Never edit it |
 | \`lib/vUX\` | The vUX library; \`lib/<name>/\` is for any JavaScript library the app imports |
 | \`frameworks/<name>/\` | (add when needed) CSS and font kits the app only links, such as an icon font: mount it here and link it from \`display/sections/head.html\` |
 | \`server.js\` | Dev server with the SPA fallback and the \`site/\` rules |
@@ -467,16 +504,22 @@ node server.js        # http://localhost:${opts.port}/
 2. A route in \`site/routes.json\`; give it \`"flush": ["#pageLinks"]\` unless it has its own page section.
 3. A link with the \`spa-link\` class and an \`id\` (in \`display/sections/header.html\` or a page).
 4. If it needs code, a controller in \`assets/js/pages/<page>/\`, attached by route name in \`main.js\`.
+5. If search engines should find it, a \`sitemap\` block with its description in the route.
 
 ## Deploying
 
+Set \`sitemap.origin\` in \`site/routes.json\` to the app's address, then run \`npm run sitemap\` and deploy the
+\`sitemap/\` folder with the rest, with the files of \`sitemap/_root/\` at the root of the site: each route then arrives as a
+full page that search engines and link previews can read. \`node server.js --full\` shows the app served that way.
+
 Serve \`display/\`, \`assets/\`, \`site/\`, \`lib/\` and \`frameworks/\` with the same rules as \`server.js\`: unknown paths
-get \`display/index.html\`, a missing file in those folders is a 404, \`site/*.json\` is \`no-store\`,
+get \`404.html\` with status 404 (without the full pages: \`display/index.html\`), a missing file in those folders is a 404, \`site/*.json\` is \`no-store\`,
 and nothing else (\`server.js\`, dot-files) is served. Write a new \`build\`
 into \`site/version.json\` on every deploy that changes \`display/\`, so open tabs drop their cache.
 `;
 
 files[".gitignore"] = `node_modules/
+sitemap/
 `;
 
 /* ---------------------------------------------------------------------- write */
@@ -493,6 +536,7 @@ if (opts.copy){
     for (const f of fs.readdirSync(opts.lib)){
         if (/^vUX-.*\.js$/.test(f) || f === "LICENSE") fs.cpSync(path.join(opts.lib, f), path.join(libLink, f), { dereference: true });
     }
+    fs.cpSync(path.join(opts.lib, "tools/create-sitemap.mjs"), path.join(libLink, "tools/create-sitemap.mjs"));
     for (const d of ["src", "assets"]) fs.cpSync(path.join(opts.lib, d), path.join(libLink, d), { recursive: true, dereference: true });
 }else{
     //Both ends resolved first: a folder reached through a symlinked parent would get a link that

@@ -19,16 +19,16 @@ To use vUX you import it using ES6 native import, with 2 additional data attribu
 
 3. And finally add another data attribute of **library-root** to the target script element, with value set to the the root of library root. The path could be relative or absolute. This also vital as it helps vUx to load in all dependency assets automatically. Example
 
-    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.1.0/"></script>`
+    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.2.0/"></script>`
 
 
 4. Then start making use of the vUx module first by first importing using ES6 native import in the target script file, using the file name pattern **vUX-modulefile.js**. Example is shown below:
   
     **main.js**
 
-    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.1.0/vUX-formComponents.js"`
+    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.2.0/vUX-formComponents.js"`
 
-    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.1.0/vUX-listScroller.js"`
+    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.2.0/vUX-listScroller.js"`
 
 
 **Note**
@@ -40,6 +40,12 @@ To use vUX you import it using ES6 native import, with 2 additional data attribu
 Run `./minify.sh` from the repository root (needs Node 18+; esbuild is fetched by `npx`). It writes a minified copy of the library to `dist/<version>/`, with every file in the same place as in the source, plus `assets/` and `LICENSE`. Point `data-library-root` and your imports at that folder instead of the repository root; nothing else changes. Files are minified one by one rather than bundled, because modules load each other through relative imports at runtime. `dist/` is build output and is not committed.
 
 ## Features
+
+
+Version **v4.2.0** has the following features added:
+- Full pages and a sitemap for single-page apps: each route's `sitemap` settings in `site/routes.json`, and `tools/create-sitemap.mjs`, which writes a complete page per route, `sitemap.xml`, `robots.txt`, `404.html` and the server rules that serve them; SPAEngine takes a full page over without hiding it
+
+See [Full pages and the sitemap](doc/app-structure.md#full-pages-and-the-sitemap) and the [ChangeLog](ChangeLog.md).
 
 
 Version **v4.1.0** has the following features added:
@@ -124,7 +130,8 @@ How the features of React map onto vUX. **Status** reads:
 | Lazy loading (`React.lazy`) | Load components when needed | Native `import()`; vUX modules already load each other this way | Not required |
 | Suspense / loading screens | Fallback while data or code loads | `Skeleton`, `ProgressIndicator`, `FontSplash` | Partial: covers loading screens, but not as a general "wait for this" wrapper |
 | Concurrent rendering, transitions | Splits up and prioritises renders | Updates are small and synchronous | Not required: there are no long renders to split up |
-| Server rendering, hydration | Next.js, server components | Runs in the browser only | Not required for vUX's purpose: SEO pages can serve static HTML that vUX enhances |
+| Ready-made pages for search engines (static generation) | A framework on top (Next.js, Astro) | [`create-sitemap`](doc/app-structure.md#full-pages-and-the-sitemap): a full HTML page per route and `sitemap.xml`, which `SPAEngine` takes over without hiding it | Yes: built in (v4.2.0) |
+| Server rendering per request, hydration | `react-dom/server` with `hydrateRoot`, usually through Next.js | None. Full pages are written before the deploy, and the engine mounts the route again over them | Gap: a page that differs per address or visitor (`/product/7`) is not in the HTML unless your own server writes it |
 | Routing | Separate library (React Router) | `SPAEngine`: routes, route parameters, caching, scroll restore | Yes: built in |
 | Lifecycle teardown | Unmount + effect cleanup | `destroy()` on every module; nested children are destroyed with their parent | Yes |
 | Ready-made widgets | None (third-party libraries) | Modal, Prompt, MessageBox, Carousel, ToolTip, Marquee, SketchPad, Resizer and more | Yes: vUX has more here |
@@ -135,7 +142,7 @@ How the features of React map onto vUX. **Status** reads:
 | Testing tools | React Testing Library, Jest | None (no test runner by design) | Gap: tests are run in a browser by hand |
 | Build tooling | Needed (JSX, bundling) | None; `./minify.sh` is optional | Not required: vUX runs unbuilt |
 
-In short: 11 features are **not required**, because React needs them only for re-rendering and compiling. Five are **partial**: conditionals, props, children/slots, two-way form binding and Suspense. Four are **gaps**: error boundaries, dev tools, TypeScript types and testing tools. None of the gaps blocks building an app.
+In short: 10 features are **not required**, because React needs them only for re-rendering and compiling. Five are **partial**: conditionals, props, children/slots, two-way form binding and Suspense. Five are **gaps**: error boundaries, server rendering per request, dev tools, TypeScript types and testing tools. None of the gaps blocks building an app.
 
 ## Demo
 
@@ -234,6 +241,12 @@ cd ../my-app && node server.js                         # http://localhost:8080/
 ```
 
 Run it from a vUX checkout: the `dist/<version>/` builds do not include `tools/`. On Windows, linking needs Developer Mode or an elevated shell; without either, use `--copy`.
+
+`tools/create-sitemap.mjs` writes a full page per route, `sitemap.xml` and the server rules that go with them into the app's `sitemap/`, from the `sitemap` settings in its `site/routes.json`, so search engines and link previews can read every route (see [Full pages and the sitemap](doc/app-structure.md#full-pages-and-the-sitemap)):
+
+```bash
+node lib/vUX/tools/create-sitemap.mjs   # from the app; npm run sitemap in a generated one
+```
 
 ### Release notes
 

@@ -52,7 +52,7 @@ Rules for SPA links:
 
 ## Standard app layout
 
-A vUX SPA keeps one layout: `display/` for the shell, the block sections and each route's contents and page sections; `assets/` for stylesheets, scripts and images; `site/routes.json` for the routes as data and `site/version.json` for the release id; `lib/` and `frameworks/` for external code. `main.js` fetches `routes.json` and attaches each route's callbacks by route name, since JSON holds no functions. The layout, the wiring, the serving rules and the generator (`node tools/create-spa.mjs my-app`) are described in full in [App structure](app-structure.md). The Quick start below writes the routes inline to keep the engine on one screen.
+A vUX SPA keeps one layout: `display/` for the shell, the block sections and each route's contents and page sections; `assets/` for stylesheets, scripts and images; `site/routes.json` for the routes as data and `site/version.json` for the release id; `lib/` and `frameworks/` for external code. `main.js` fetches `routes.json` and attaches each route's callbacks by route name, since JSON holds no functions. The layout, the wiring, the serving rules and the generator (`node tools/create-spa.mjs my-app`) are described in full in [App structure](app-structure.md). `node tools/create-sitemap.mjs` writes a full page per route and `sitemap.xml` for search engines and link previews, from the routes' `sitemap` settings ([Full pages and the sitemap](app-structure.md#full-pages-and-the-sitemap)); the engine takes such a page over without hiding it. The Quick start below writes the routes inline to keep the engine on one screen.
 
 ## Quick start
 
@@ -167,6 +167,7 @@ Every entry in `routeConfigs.routes` supports:
 | `pageTitle` | string | Document title applied when the route loads. A link can override it via a data attribute (see `dataAttributeNames.pageTitle`). |
 | `pageSections` | object | Fragments mounted alongside the route's content: `{name: {mountPoint, replaceOld, source}}` (see "Sections"). |
 | `flush` | array | CSS selectors whose elements are emptied (`innerHTML = ""`) when the route loads: used to clear another route's leftovers. |
+| `sitemap` | object | Not read by the engine: the settings `create-sitemap` uses for the route's full page and its entry in `sitemap.xml` (see [App structure](app-structure.md#full-pages-and-the-sitemap)). |
 | `clickLoadCallbacks` | object | Named functions available to links via the click-callback data attribute (see "Callbacks"). |
 | `historyCallbacks` | object | Named functions invoked on back/forward navigation. The `default` key runs when the history entry has no originating link (e.g. the entry route). |
 | `exitCallback` | function | Called just **before** this route's mounted content is replaced by another route: release timers, intervals, observers and listeners the page started. Takes priority over the global `config.exitCallback`. |

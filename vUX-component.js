@@ -1,5 +1,5 @@
 /*
- * vUX JavaScript library v4.1.0
+ * vUX JavaScript library v4.2.0
  * https://github.com/VilsHub/vUX
  *
  *
@@ -16,7 +16,7 @@ import {
     resolveTemplate, buildInstance, patchBindings, destroyInstance, reconcileList,
     validateHandlers, validateFormatters, validateKeyName
 } from "./src/componentEngine.js";
-import "./src/vUX-core-4.1.0.js";
+import "./src/vUX-core-4.2.0.js";
 
 /***************************Component*****************************/
 export function Component(template) {

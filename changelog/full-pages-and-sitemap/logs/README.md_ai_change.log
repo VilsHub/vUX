@@ -1,0 +1,48 @@
+OLD_SECTION
+    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.1.0/"></script>`
+NEW_SECTION
+    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.2.0/"></script>`
+
+OLD_SECTION
+    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.1.0/vUX-formComponents.js"`
+NEW_SECTION
+    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.2.0/vUX-formComponents.js"`
+
+OLD_SECTION
+    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.1.0/vUX-listScroller.js"`
+NEW_SECTION
+    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.2.0/vUX-listScroller.js"`
+
+OLD_SECTION
+(none)
+NEW_SECTION
+Version **v4.2.0** has the following features added:
+- Full pages and a sitemap for single-page apps: each route's `sitemap` settings in `site/routes.json`, and `tools/create-sitemap.mjs`, which writes a complete page per route, `sitemap.xml`, `robots.txt`, `404.html` and the server rules that serve them; SPAEngine takes a full page over without hiding it
+
+See [Full pages and the sitemap](doc/app-structure.md#full-pages-and-the-sitemap) and the [ChangeLog](ChangeLog.md).
+
+
+
+OLD_SECTION
+| Server rendering, hydration | Next.js, server components | Runs in the browser only | Not required for vUX's purpose: SEO pages can serve static HTML that vUX enhances |
+NEW_SECTION
+| Ready-made pages for search engines (static generation) | A framework on top (Next.js, Astro) | [`create-sitemap`](doc/app-structure.md#full-pages-and-the-sitemap): a full HTML page per route and `sitemap.xml`, which `SPAEngine` takes over without hiding it | Yes: built in (v4.2.0) |
+| Server rendering per request, hydration | `react-dom/server` with `hydrateRoot`, usually through Next.js | None. Full pages are written before the deploy, and the engine mounts the route again over them | Gap: a page that differs per address or visitor (`/product/7`) is not in the HTML unless your own server writes it |
+
+OLD_SECTION
+In short: 11 features are **not required**, because React needs them only for re-rendering and compiling. Five are **partial**: conditionals, props, children/slots, two-way form binding and Suspense. Four are **gaps**: error boundaries, dev tools, TypeScript types and testing tools. None of the gaps blocks building an app.
+NEW_SECTION
+In short: 10 features are **not required**, because React needs them only for re-rendering and compiling. Five are **partial**: conditionals, props, children/slots, two-way form binding and Suspense. Five are **gaps**: error boundaries, server rendering per request, dev tools, TypeScript types and testing tools. None of the gaps blocks building an app.
+
+OLD_SECTION
+(none)
+NEW_SECTION
+`tools/create-sitemap.mjs` writes a full page per route, `sitemap.xml` and the server rules that go with them into the app's `sitemap/`, from the `sitemap` settings in its `site/routes.json`, so search engines and link previews can read every route (see [Full pages and the sitemap](doc/app-structure.md#full-pages-and-the-sitemap)):
+
+```bash
+node lib/vUX/tools/create-sitemap.mjs   # from the app; npm run sitemap in a generated one
+```
+
+
+REASON
+Feature list and usage of the new tool; version.

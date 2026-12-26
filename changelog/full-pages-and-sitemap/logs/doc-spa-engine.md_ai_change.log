@@ -1,0 +1,12 @@
+OLD_SECTION
+A vUX SPA keeps one layout: `display/` for the shell, the block sections and each route's contents and page sections; `assets/` for stylesheets, scripts and images; `site/routes.json` for the routes as data and `site/version.json` for the release id; `lib/` and `frameworks/` for external code. `main.js` fetches `routes.json` and attaches each route's callbacks by route name, since JSON holds no functions. The layout, the wiring, the serving rules and the generator (`node tools/create-spa.mjs my-app`) are described in full in [App structure](app-structure.md). The Quick start below writes the routes inline to keep the engine on one screen.
+NEW_SECTION
+A vUX SPA keeps one layout: `display/` for the shell, the block sections and each route's contents and page sections; `assets/` for stylesheets, scripts and images; `site/routes.json` for the routes as data and `site/version.json` for the release id; `lib/` and `frameworks/` for external code. `main.js` fetches `routes.json` and attaches each route's callbacks by route name, since JSON holds no functions. The layout, the wiring, the serving rules and the generator (`node tools/create-spa.mjs my-app`) are described in full in [App structure](app-structure.md). `node tools/create-sitemap.mjs` writes a full page per route and `sitemap.xml` for search engines and link previews, from the routes' `sitemap` settings ([Full pages and the sitemap](app-structure.md#full-pages-and-the-sitemap)); the engine takes such a page over without hiding it. The Quick start below writes the routes inline to keep the engine on one screen.
+
+OLD_SECTION
+(none)
+NEW_SECTION
+| `sitemap` | object | Not read by the engine: the settings `create-sitemap` uses for the route's full page and its entry in `sitemap.xml` (see [App structure](app-structure.md#full-pages-and-the-sitemap)). |
+
+REASON
+Points at the full pages and documents the sitemap route key.

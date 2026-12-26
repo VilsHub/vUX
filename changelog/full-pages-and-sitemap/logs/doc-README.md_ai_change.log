@@ -1,0 +1,12 @@
+OLD_SECTION
+vUX is a dependency-free, vanilla ES6 UI/UX component library (v4.1.0). There is no build step and no package manager; modules are imported directly by the browser.
+NEW_SECTION
+vUX is a dependency-free, vanilla ES6 UI/UX component library (v4.2.0). There is no build step and no package manager; modules are imported directly by the browser.
+
+OLD_SECTION
+| [App structure](app-structure.md) | (all SPAs) | The standard layout of a vUX single-page app: the shell, sections and contents in `display/`, assets, the routes as data in `site/routes.json`, `lib/` and `frameworks/`, the serving rules, and the `create-spa` generator |
+NEW_SECTION
+| [App structure](app-structure.md) | (all SPAs) | The standard layout of a vUX single-page app: the shell, sections and contents in `display/`, assets, the routes as data in `site/routes.json`, `lib/` and `frameworks/`, full pages and the sitemap for search engines, the serving rules, and the `create-spa` generator |
+
+REASON
+Index entry; version.

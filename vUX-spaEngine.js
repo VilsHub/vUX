@@ -1,5 +1,5 @@
 /*
- * vUX JavaScript library v4.1.0
+ * vUX JavaScript library v4.2.0
  * https://github.com/VilsHub/vUX
  *
  *
@@ -12,7 +12,7 @@
  */
 // Import vUX core
 import { validateString } from "./src/helpers.js";
-import "./src/vUX-core-4.1.0.js";
+import "./src/vUX-core-4.2.0.js";
 
 /***************************SPA Engine*****************************/
 export function SPAEngine(defaultContentNode=null) {
@@ -972,7 +972,9 @@ var dataAttributes = { //data attributes name should be specified without the da
         //Stages every page section of a route, fetching the uncached ones in parallel. Resolves to
         //the stages, leaving out sections that could not be fetched.
         //An omitted replaceOld replaces at boot and appends on navigation, as it always has.
-        let pageSections = Object.entries(targetRouteProperties.properties.pageSections || {});
+        let pageSections = Object.entries(targetRouteProperties.properties.pageSections || {}).filter(function(section){
+            return !(atBoot && fullPageRoute() === location.pathname && alreadyInPage(section[1]));
+        });
 
         return Promise.all(pageSections.map(function(section){
             let replace = section[1].replaceOld === undefined ? atBoot : section[1].replaceOld;
@@ -1162,9 +1164,15 @@ var dataAttributes = { //data attributes name should be specified without the da
         //them with the route's content once all their stylesheets apply.
         //The shell around the mount points is often styled by those same fragments' stylesheets,
         //so the page is hidden until then rather than painted half-styled.
-        let uncloak         = cloakPage();
+        //A full page (tools/create-sitemap.mjs) arrives with its sections and content already in
+        //place: it stays visible while they are mounted again, and a section that adds to its mount
+        //point, instead of replacing what is there, is not added a second time.
+        let fullPage        = fullPageRoute() != null;
+        let uncloak         = fullPage ? function(){} : cloakPage();
         let token           = beginNavigation();
-        let blockSections   = Object.entries(routeConfigs.blockSections || {});
+        let blockSections   = Object.entries(routeConfigs.blockSections || {}).filter(function(section){
+            return !(fullPage && alreadyInPage(section[1]));
+        });
 
         let blockStages     = blockSections.map(function(section){
             return stageSection("blockSections", section[0], section[1].source, section[1].mountPoint, section[1].replaceOld, false);
@@ -1175,6 +1183,22 @@ var dataAttributes = { //data attributes name should be specified without the da
             });
 
         loadPageContents(token, sectionStages, uncloak);
+    }
+
+    function fullPageRoute(){
+        //The route a full page was written for ("404" for the not-found page), or null on the shell
+        let mark = document.querySelector("meta[name='vux-full-page']");
+        return mark == null ? null : mark.content;
+    }
+
+    function alreadyInPage(section){
+        //Whether a full page still holds this section once the boot has mounted the rest: it adds to
+        //its mount point, and nothing mounted at boot empties that mount point or an element around it
+        if (section.replaceOld !== false) return false;
+        let target      = $$.ss(section.mountPoint);
+        let sections    = Object.values(routeConfigs.blockSections || {}).concat(Object.values(routeProperties.properties.pageSections || {}));
+        let emptied     = sections.filter(function(other){ return other.replaceOld !== false; }).map(function(other){ return $$.ss(other.mountPoint); });
+        return target != null && !emptied.concat(defaultContentNode).some(function(node){ return node != null && node.contains(target); });
     }
 
     function cloakPage(){
