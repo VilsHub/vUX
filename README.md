@@ -19,16 +19,16 @@ To use vUX you import it using ES6 native import, with 2 additional data attribu
 
 3. And finally add another data attribute of **library-root** to the target script element, with value set to the the root of library root. The path could be relative or absolute. This also vital as it helps vUx to load in all dependency assets automatically. Example
 
-    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.2.0/"></script>`
+    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.2.1/"></script>`
 
 
 4. Then start making use of the vUx module first by first importing using ES6 native import in the target script file, using the file name pattern **vUX-modulefile.js**. Example is shown below:
   
     **main.js**
 
-    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.2.0/vUX-formComponents.js"`
+    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.2.1/vUX-formComponents.js"`
 
-    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.2.0/vUX-listScroller.js"`
+    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.2.1/vUX-listScroller.js"`
 
 
 **Note**

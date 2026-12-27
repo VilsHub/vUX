@@ -1,5 +1,5 @@
 /*
- * vUX JavaScript library v4.2.0
+ * vUX JavaScript library v4.2.1
  * https://github.com/VilsHub/vUX
  *
  *
@@ -12,7 +12,7 @@
  */
 // Import vUX core
 import { validateString } from "./src/helpers.js";
-import "./src/vUX-core-4.2.0.js";
+import "./src/vUX-core-4.2.1.js";
 
 /***************************SPA Engine*****************************/
 export function SPAEngine(defaultContentNode=null) {

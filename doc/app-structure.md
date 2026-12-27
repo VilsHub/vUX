@@ -483,7 +483,7 @@ location /user/  { try_files $uri /display/index.html =404; }
 location /       { try_files $uri /sitemap$uri.html =404; }
 ```
 
-In a generated app, `node server.js --full` applies the same rules locally. Submit `/sitemap/sitemap.xml` in Google Search Console as well: a sitemap in a folder covers the whole site only when it is submitted there or named in `robots.txt`.
+In a generated app, `node server.js --full` applies the same rules locally. Once the site is live, [submit the sitemap](#submitting-the-sitemap-to-google).
 
 **In the browser.** A full page carries `<meta name="vux-full-page">` with its route. SPAEngine then mounts the route as usual, but keeps the page visible while it does, keeps the stylesheets already there, and does not add a section with `"replaceOld": false` a second time. Navigation after that is the same as from the shell.
 
@@ -496,6 +496,18 @@ In a generated app, `node server.js --full` applies the same rules locally. Subm
 - After a navigation in the app, the title follows the route, but the description, canonical address and link preview stay those of the page the visit began on. Search engines and previews ask for each address afresh, so they are not affected.
 - A `<script>` inside a fragment runs on the full page but never when the engine mounts it. The tool notes it: move the code to a controller.
 - The pages hold the fragments as written: what a controller adds at run time is not in them. Put text that must be found in the fragment.
+
+### Submitting the sitemap to Google
+
+Google finds the sitemap by itself through the `Sitemap:` line in `robots.txt`. Submit it in [Google Search Console](https://search.google.com/search-console) as well: a sitemap in a folder is then accepted for the whole site, and the Sitemaps report shows whether Google could read it (it does not list sitemaps found through `robots.txt`). This is done once per site, after the first deploy:
+
+1. **Check the live files.** `https://example.com/sitemap/sitemap.xml` shows the list of addresses, each starting with the site's real address, and `https://example.com/robots.txt` names the sitemap.
+2. **Add the site as a property.** Choose **Domain** and enter `example.com` (no `https://`, no path): it covers every subdomain, and both http and https. A **URL prefix** property covers only the exact address you enter.
+3. **Verify that you own it.** A Domain property is verified by DNS only: add the TXT record Search Console gives you where the domain's DNS is managed, then press **Verify**. A new record can take a while to be seen. Leave it in place afterwards. A URL prefix property can also be verified with an HTML file or a `<meta>` tag; the file goes at the root of the site, and the tag in the `<head>` of `display/index.html`, not in `sitemap/`, which is replaced on every run.
+4. **Submit.** Open **Sitemaps**, enter `https://example.com/sitemap/sitemap.xml` under **Add a new sitemap** and press **Submit**. This needs owner permission on the property.
+5. **Read the status.** **Success** means the file was read. For **Couldn't fetch**, test the sitemap's address with **URL Inspection** (a live test): it must be public, answer 200 and not be blocked by `robots.txt`. Fix the cause and submit again.
+
+There is no need to submit again after each deploy: Google reads the file again on its own schedule. Do so only after a large change. A submitted sitemap helps Google find the pages; it does not promise that each one is indexed.
 
 ## Serving the app
 

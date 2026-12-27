@@ -1,4 +1,8 @@
 # Changelog
+## v4.2.1
+## Added
+- App structure guide section "Submitting the sitemap to Google": adding the site to Google Search Console, verifying it, submitting `sitemap.xml`, reading the status, and when to submit again
+
 ## v4.2.0
 ## Added
 - Full pages and a sitemap for single-page apps, `tools/create-sitemap.mjs` (Node 18+, no dependencies): writes a complete HTML page per route (its sections and content in place, its own title, description, canonical address and link preview), `sitemap.xml`, and the files for the root of the site (`robots.txt`, `404.html` and the `_redirects` rules that answer each route with its page) into the app's `sitemap/`, so search engines and link previews read every route

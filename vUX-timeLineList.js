@@ -1,5 +1,5 @@
 /*
- * vUX JavaScript library v4.2.0
+ * vUX JavaScript library v4.2.1
  * https://github.com/VilsHub/vUX
  *
  *
@@ -11,7 +11,7 @@
  *
  */
 // Import vUX core
-import "./src/vUX-core-4.2.0.js";
+import "./src/vUX-core-4.2.1.js";
 
 /***************************TimeLine List*****************************/
 var timeLineCount = 0; //numbers each instance so its per-list classes and stylesheet never collide with another's
