@@ -1,5 +1,5 @@
 /*
- * vUX JavaScript library v4.2.1
+ * vUX JavaScript library v4.3.0
  * https://github.com/VilsHub/vUX
  *
  *

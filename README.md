@@ -19,16 +19,16 @@ To use vUX you import it using ES6 native import, with 2 additional data attribu
 
 3. And finally add another data attribute of **library-root** to the target script element, with value set to the the root of library root. The path could be relative or absolute. This also vital as it helps vUx to load in all dependency assets automatically. Example
 
-    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.2.1/"></script>`
+    `<script type= "module" src="js/main.js" data-id="vUX" data-library-root="http://library.vilshub.net/lib/vUX/4.3.0/"></script>`
 
 
 4. Then start making use of the vUx module first by first importing using ES6 native import in the target script file, using the file name pattern **vUX-modulefile.js**. Example is shown below:
   
     **main.js**
 
-    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.2.1/vUX-formComponents.js"`
+    `import {FormComponents} from "http://library.vilshub.net/lib/vUX/4.3.0/vUX-formComponents.js"`
 
-    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.2.1/vUX-listScroller.js"`
+    `import {ListScroller} from "http://library.vilshub.net/lib/vUX/4.3.0/vUX-listScroller.js"`
 
 
 **Note**
@@ -40,6 +40,12 @@ To use vUX you import it using ES6 native import, with 2 additional data attribu
 Run `./minify.sh` from the repository root (needs Node 18+; esbuild is fetched by `npx`). It writes a minified copy of the library to `dist/<version>/`, with every file in the same place as in the source, plus `assets/` and `LICENSE`. Point `data-library-root` and your imports at that folder instead of the repository root; nothing else changes. Files are minified one by one rather than bundled, because modules load each other through relative imports at runtime. `dist/` is build output and is not committed.
 
 ## Features
+
+
+Version **v4.3.0** has the following features added:
+- Route loaders in SPAEngine: a default loader in `config.loader` (your own, or a FontSplash), switched on per route with `useLoader: true`, or replaced for one route with `useLoader: {show, hide}`
+
+See [Route loaders](doc/spa-engine.md#route-loaders) and the [ChangeLog](ChangeLog.md).
 
 
 Version **v4.2.0** has the following features added:

@@ -1,0 +1,12 @@
+File: examples/spa/display/report.html
+
+------------------------------------------------------------
+Section 1
+OLD_SECTION
+
+NEW_SECTION
+<h1>Quarterly report</h1>
+<p>This route brought its own loader: <code>useLoader: {show, hide}</code>. Every other route that wants one says <code>useLoader: true</code> and gets the app's default.</p>
+
+REASON
+New: content of the report route.

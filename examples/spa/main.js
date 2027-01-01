@@ -1,5 +1,6 @@
 import {SPAEngine} from "/lib/vUX/vUX-spaEngine.js";
 import {ProgressIndicator} from "/lib/vUX/vUX-progressIndicator.js";
+import {FontSplash} from "/lib/vUX/vUX-fontSplash.js";
 import {TablePage} from "/pages/table.js";
 
 function demoLog(msg){
@@ -133,6 +134,32 @@ async function run(){
         }
     }
 
+    // The default route loader, for every route with useLoader: true. A FontSplash has show() and
+    // hide(), which is all the engine asks for. Its delay keeps a cached route from flashing it.
+    var splash = new FontSplash();
+    splash.config.text = "vUX";
+    splash.config.background = "#0a0f18";
+    splash.config.delay = 120;
+    splash.initialize();
+
+    // A loader of our own, for one route only: any object with show() and hide(). It sits BESIDE
+    // #contentBoundary, not in it, because the engine empties the content node on every mount.
+    var veil = null;
+    var reportLoader = {
+        show: function(routeName, params){
+            veil = document.createElement("div");
+            veil.className = "route-veil";
+            veil.setAttribute("role", "status");
+            veil.textContent = "Preparing the " + routeName;
+            document.querySelector("#contentBoundary").parentNode.appendChild(veil);
+            demoLog("[loader] the report's own loader shown");
+        },
+        hide: function(){
+            veil.remove();
+            demoLog("[loader] the report's own loader hidden");
+        }
+    };
+
     // Log everything a callback receives, and render the route param on the user page
     function reportParamRecovery(context, element, routeName, callbackKey, params){
         demoLog("=== " + context + " ===");
@@ -171,7 +198,12 @@ async function run(){
             clickLoadCallbacks: {},
             historyCallbacks: {}
         },
-        table: {
+        report: {
+            useLoader: reportLoader,    // instead of config.loader
+            clickLoadCallbacks: {},
+            historyCallbacks: {}
+        },
+        table: {                        // "useLoader": true is in routes.json: it is plain data
             clickLoadCallbacks: {
                 showTable: function(element, routeName, callbackKey, params){
                     completeLoadProgress();
@@ -226,6 +258,7 @@ async function run(){
         markNav();
         if (routeName === "table") tablePage.mount(); // direct load of /table
     };
+    spa.config.loader = splash;
     spa.config.routeConfigs = routeConfigs;
 
     // Tie the cache to the release BEFORE initialize(): initialize() mounts the entry
@@ -358,7 +391,14 @@ async function run(){
         badAttr:  function(){ new SPAEngine().config.dataAttributeNames = { nope: "x" }; },
         badClass: function(){ new SPAEngine().config.classes = { nope: "x" }; },
         badNode:  function(){ new SPAEngine("#contentBoundary"); },
-        badVersion: function(){ new SPAEngine().config.cacheVersion = ""; }
+        badVersion: function(){ new SPAEngine().config.cacheVersion = ""; },
+        badLoader: function(){ new SPAEngine().config.loader = { show: function(){} }; },
+        noLoader: function(){
+            var e = new SPAEngine();
+            e.config.classes = { spaLink: "spa-link" };
+            e.config.routeConfigs = { routes: { default: { pattern: "/", useLoader: true } } };
+            e.initialize();
+        }
     };
     document.querySelectorAll("[data-bad]").forEach(function(button){
         button.addEventListener("click", function(){

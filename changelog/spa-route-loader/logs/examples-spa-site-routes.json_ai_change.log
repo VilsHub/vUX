@@ -1,0 +1,30 @@
+File: examples/spa/site/routes.json
+
+------------------------------------------------------------
+Section 1
+OLD_SECTION
+            "pageTitle": "Live table | vUX SPA example",
+            "pageSections": {},
+            "flush": []
+        }
+NEW_SECTION
+            "pageTitle": "Live table | vUX SPA example",
+            "pageSections": {},
+            "flush": [],
+            "useLoader": true
+        },
+        "report": {
+            "pattern": "/report",
+            "target": "/display/report.html",
+            "protected": false,
+            "authURL": "",
+            "skipInCacheBuilder": true,
+            "path": "/report",
+            "group": "",
+            "pageTitle": "Report | vUX SPA example",
+            "pageSections": {},
+            "flush": []
+        }
+
+REASON
+useLoader: true on the table route, and the new report route.

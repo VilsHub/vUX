@@ -1,0 +1,23 @@
+File: README.md
+
+------------------------------------------------------------
+Section 3
+OLD_SECTION
+
+
+Version **v4.2.0** has the following features added:
+- Full pages and a sitemap for single-page apps: each route's `sitemap` settings in `site/routes.json`, and `tools/create-sitemap.mjs`, which writes a complete page per route, `sitemap.xml`, `robots.txt`, `404.html` and the server rules that serve them; SPAEngine takes a full page over without hiding it
+NEW_SECTION
+
+
+Version **v4.3.0** has the following features added:
+- Route loaders in SPAEngine: a default loader in `config.loader` (your own, or a FontSplash), switched on per route with `useLoader: true`, or replaced for one route with `useLoader: {show, hide}`
+
+See [Route loaders](doc/spa-engine.md#route-loaders) and the [ChangeLog](ChangeLog.md).
+
+
+Version **v4.2.0** has the following features added:
+- Full pages and a sitemap for single-page apps: each route's `sitemap` settings in `site/routes.json`, and `tools/create-sitemap.mjs`, which writes a complete page per route, `sitemap.xml`, `robots.txt`, `404.html` and the server rules that serve them; SPAEngine takes a full page over without hiding it
+
+REASON
+Feature list for v4.3.0 (and the version in the import URLs).

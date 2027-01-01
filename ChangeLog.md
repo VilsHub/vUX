@@ -1,4 +1,14 @@
 # Changelog
+## v4.3.0
+## Added
+- SPAEngine route loaders: `config.loader` sets the app's default loader, any object with `show()` and `hide()` (a FontSplash fits as it is), and a route shows it with `useLoader: true`, which can be written in `site/routes.json`
+- SPAEngine `useLoader: {show, hide}`: a route's own loader, shown instead of the default
+- A route loader covers link clicks and Back/Forward, cached or not, and comes down when the route is mounted and styled, when its load fails, when another navigation takes over, and on `destroy()`; it stays up without blinking between two routes that share it
+- SPA guide section "Route loaders", and the SPA example's "Live table" (default loader) and "Report" (its own loader) routes
+
+## Fixed
+- SPAEngine: a link whose click ended in an exception from `config.preClickCallback` did nothing when clicked again
+
 ## v4.2.1
 ## Added
 - App structure guide section "Submitting the sitemap to Google": adding the site to Google Search Console, verifying it, submitting `sitemap.xml`, reading the status, and when to submit again

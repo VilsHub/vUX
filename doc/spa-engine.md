@@ -146,6 +146,7 @@ new SPAEngine(defaultContentNode)
 | `config.exitCallback` | no | Fallback teardown function called before a route's content is replaced, for routes without their own `exitCallback`: see [Callbacks](#callbacks). |
 | `config.preClickCallback` | no | Function called just before a link's content is fetched from the server: e.g. to show a loading indicator. Not called when the content is served from the sessionStorage cache. |
 | `config.errorCallback` | no | Function called when a route's content cannot be loaded: a link's fetch fails (an error status, offline, aborted) or the entry route's content fails at boot. Only the navigation still under way is reported; a request that a newer click or Back/Forward has superseded is noted in the console as a warning. Without it the failure is logged to the console. A typical use is a full page load of the link as a fallback; at boot (`element` is `null`) the page is already a full load, so do not reload the same URL there (it would loop). See [Callbacks](#callbacks). |
+| `config.loader` | no | The default route loader, an object with `show()` and `hide()` functions, for the routes with `useLoader: true`. Your own, or a [FontSplash](font-splash.md) as it is. Can be read, and replaced at any time, but not cleared. Throws a `TypeError` for anything else. See [Route loaders](#route-loaders). |
 | `config.cacheVersion` | no | A string or number identifying the release the cache belongs to, e.g. a build id. When it differs from the version the cache was built under, the cache is emptied: at `initialize()` if set before it, at once if set on a running engine. Throws a `TypeError` for anything other than a non-empty string or a finite number. Reading it returns the value as a string. See [New releases](#new-releases). |
 | `config.styleTimeout` | no | How long, in milliseconds, a fragment waits for its stylesheets before it is mounted anyway. Default `3000`. `0` mounts as soon as the HTML is in. Throws a `TypeError` for anything other than a finite number of 0 or more. See [Stylesheets in fragments](#stylesheets-in-fragments). |
 | `config.restoreScroll` | no | Whether back/forward and a reload return to the scroll position each history entry had. Default `true`. Applied at `initialize()`: setting it afterwards throws an `Error`. Throws a `TypeError` for a non-boolean. See [History and scroll position](#history-and-scroll-position). |
@@ -167,6 +168,7 @@ Every entry in `routeConfigs.routes` supports:
 | `pageTitle` | string | Document title applied when the route loads. A link can override it via a data attribute (see `dataAttributeNames.pageTitle`). |
 | `pageSections` | object | Fragments mounted alongside the route's content: `{name: {mountPoint, replaceOld, source}}` (see "Sections"). |
 | `flush` | array | CSS selectors whose elements are emptied (`innerHTML = ""`) when the route loads: used to clear another route's leftovers. |
+| `useLoader` | boolean or object | `true` shows `config.loader` while the route loads; an object with `show()` and `hide()` shows that loader instead, for this route only. Omitted or `false`: no loader. See [Route loaders](#route-loaders). |
 | `sitemap` | object | Not read by the engine: the settings `create-sitemap` uses for the route's full page and its entry in `sitemap.xml` (see [App structure](app-structure.md#full-pages-and-the-sitemap)). |
 | `clickLoadCallbacks` | object | Named functions available to links via the click-callback data attribute (see "Callbacks"). |
 | `historyCallbacks` | object | Named functions invoked on back/forward navigation. The `default` key runs when the history entry has no originating link (e.g. the entry route). |
@@ -206,6 +208,40 @@ The captured `params` object is passed as the **last argument** to every callbac
 | `config.errorCallback` | `(element, routeName, message)` | When a route's content cannot be loaded. `element` is the clicked link, or `null` for the entry route at boot. The content on screen, the address and the page title are left as they were, and the link is released first, so the callback can retry it. Superseded requests are not reported. An exception thrown by `bootCallback`, or by this callback itself, is not a load failure and is not reported here. |
 
 Content-mounting callbacks fire ~200ms after the fragment is inserted. A click callback still due is cancelled by a newer navigation, Back or Forward onto one of the engine's own entries, or `destroy()`; a `#section` change does not cancel it. The page title changes when the new content is mounted, not when the link is clicked, so a load that fails leaves the title of the page still on screen.
+
+## Route loaders
+
+While a route loads, the engine keeps the page being left on screen. For a heavy route that can look as if the click did nothing. Give it a loader: set the app's default once, and switch it on per route.
+
+```js
+import {FontSplash} from "/lib/vUX/vUX-fontSplash.js";
+
+const splash = new FontSplash();
+splash.config.text  = "My App";
+splash.config.delay = 120;          // a route that is ready sooner never shows it
+splash.initialize();
+
+spa.config.loader = splash;         // the default
+
+routeConfigs.routes.reports.useLoader = true;       // shows the default
+routeConfigs.routes.editor.useLoader  = {           // shows its own instead
+    show(routeName, params){ $$.ss("#editorLoader").hidden = false; },
+    hide(){ $$.ss("#editorLoader").hidden = true; }
+};
+```
+
+`useLoader: true` is plain data, so it can be written in `site/routes.json`. A route's own loader holds functions: attach it by route name in `main.js`, with the callbacks.
+
+- **When it shows.** As soon as a link to the route is clicked, or Back/Forward returns to it, whether the content comes from the server, the cache or the history entry. `show()` is called with the route's name and its `params`.
+- **When it hides.** Once the route's content and sections are mounted and styled, before the click or history callback runs. Also when the load fails (before `config.errorCallback` runs), when another navigation takes over, and on `destroy()`.
+- **Two navigations in a row.** When both routes use the same loader it stays up, without a second `show()`. Otherwise the first is hidden and the next one shown.
+- **Not at boot.** The entry route shows no loader: the page is hidden until it is mounted, and nothing in JavaScript can cover the time before your script has downloaded. For that, put a loader in the page's own HTML.
+- **Not without new content.** A link with `loadIntoNode` off, or one whose content is already in its node, shows none.
+- **Fast routes.** A cached route is ready within milliseconds, so a loader that appears at once may flash. Wait a moment before showing it, as `FontSplash` does with `config.delay`.
+- **`hide()` can come right after `show()`.** The engine does not wait for `show()` to finish. If yours waits for something before it appears (a font, a frame, a timer), `hide()` must cancel that, or the loader appears after the route is ready and stays. `FontSplash` handles this.
+- **Slow servers.** The engine sets no time limit on a request, so the loader stays for as long as the server takes to answer. Back and Forward still work meanwhile; a loader that covers only the content area also leaves the navigation links usable.
+- **Where to put it.** Outside the content node and the sections' mount points: the engine empties those when it mounts the route.
+- **Errors.** `initialize()` throws when a route has `useLoader: true` and there is no `config.loader`, or when `useLoader` is not a boolean or a loader. A `show()` or `hide()` that throws or rejects is logged, and the navigation goes on.
 
 ## Link data attributes
 
@@ -259,7 +295,7 @@ sections: {
 A fragment may carry its own `<link rel="stylesheet">` tags, usually a route's links section mounted into the page's head area. The engine never paints a fragment before those stylesheets apply:
 
 - Each fragment is parsed off-screen. Its top-level stylesheet links go into the mount point straight away, and the engine waits for each one to load or fail, or for `config.styleTimeout` to pass. Links whose `media` does not match the screen are not waited for.
-- A route's content and all of its sections are then mounted together in one step, after its `flush` selectors are emptied. Until then the previous route stays on screen as it was: while navigating, the new links sit behind `media="not all"`, so they load without restyling the route that is leaving.
+- A route's content and all of its sections are then mounted together in one step, after its `flush` selectors are emptied. Until then the previous route stays on screen as it was (under the route's [loader](#route-loaders), if it has one): while navigating, the new links sit behind `media="not all"`, so they load without restyling the route that is leaving.
 - At boot nothing is on screen yet, so the whole page is hidden (`visibility: hidden` on `<html>`) until the block sections, the entry route's sections and its content are mounted. The links apply as they arrive. This also covers markup in the page shell outside every mount point, such as a logo, that is styled by a fragment's stylesheet. The shell can still be painted unstyled in the moments before your module script runs, so keep the shell's own critical styles in the page itself.
 - With `replaceOld: true`, a stylesheet that is already in the mount point with the same `href` and `media` is kept rather than fetched again, when that keeps the new links in their written order.
 - If another navigation starts while one is waiting, the waiting one is dropped and its links are removed.

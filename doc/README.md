@@ -1,6 +1,6 @@
 # vUX Documentation
 
-vUX is a dependency-free, vanilla ES6 UI/UX component library (v4.2.1). There is no build step and no package manager; modules are imported directly by the browser.
+vUX is a dependency-free, vanilla ES6 UI/UX component library (v4.3.0). There is no build step and no package manager; modules are imported directly by the browser.
 
 Every component follows the same lifecycle:
 

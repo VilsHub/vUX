@@ -1,0 +1,11 @@
+Feature: spa-route-loader (v4.3.0)
+Target module: SPAEngine
+
+- config.loader: the app's default route loader, any object with show() and hide(); a FontSplash fits as it is.
+- routes.<name>.useLoader: true shows the default, {show, hide} shows that loader instead, omitted or false
+  keeps the old behaviour (the page being left stays up).
+- Covers link clicks and Back/Forward, cached or not. Not the boot: the page is hidden then, as before.
+
+Affected projects: none has to change. Apps with a heavy route can switch it on; Envyte keeps its own pageLoader.js.
+- Fixed: a link whose preClickCallback threw stayed dead until another navigation.
+- Guide, after validation: hide() right after an async show(), requests with no time limit, config.loader cannot be cleared.

@@ -47,6 +47,19 @@
             "group": "",
             "pageTitle": "Live table | vUX SPA example",
             "pageSections": {},
+            "flush": [],
+            "useLoader": true
+        },
+        "report": {
+            "pattern": "/report",
+            "target": "/display/report.html",
+            "protected": false,
+            "authURL": "",
+            "skipInCacheBuilder": true,
+            "path": "/report",
+            "group": "",
+            "pageTitle": "Report | vUX SPA example",
+            "pageSections": {},
             "flush": []
         }
     }

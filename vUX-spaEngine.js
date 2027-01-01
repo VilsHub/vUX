@@ -1,5 +1,5 @@
 /*
- * vUX JavaScript library v4.2.1
+ * vUX JavaScript library v4.3.0
  * https://github.com/VilsHub/vUX
  *
  *
@@ -12,7 +12,7 @@
  */
 // Import vUX core
 import { validateString } from "./src/helpers.js";
-import "./src/vUX-core-4.2.1.js";
+import "./src/vUX-core-4.3.0.js";
 
 /***************************SPA Engine*****************************/
 export function SPAEngine(defaultContentNode=null) {
@@ -47,6 +47,9 @@ export function SPAEngine(defaultContentNode=null) {
     //handleScroll is the listener (held for destroy()), and previousScrollRestoration is the
     //browser setting put back on destroy().
     var restoreScroll = true, scrollSaveTimer = null, handleScroll = null, previousScrollRestoration = null;
+    //Route loaders: defaultLoader is config.loader, shown for routes with useLoader: true.
+    //shownLoader is the one on screen, which belongs to the newest navigation.
+    var defaultLoader = null, shownLoader = null;
 var dataAttributes = { //data attributes name should be specified without the data- prefix. only plain words or hyphenated words is allowed
         contentNodeId:"", //The element to hold the return data, only ID name, if not the default content node is used
         cache:"",
@@ -65,6 +68,7 @@ var dataAttributes = { //data attributes name should be specified without the da
             if (destroyed) throw new Error("This SPAEngine has been destroyed, create a new instance instead of re-initializing");
             if (classes.spaLink == "") throw new Error("Setup Incomplete: The class name for SPA links has not been specified. Supply using the config.classes.spaLink property");
             if (routeConfigs == null) throw new Error("Setup Incomplete: The route configs has not been supplied. Supply using the config.routeConfigs property");
+            validateRouteLoaders();
             
             //must run before boot(): boot mounts from the cache, and the cache builder fills it
             syncCacheVersion();
@@ -164,20 +168,40 @@ var dataAttributes = { //data attributes name should be specified without the da
             if (routeProperties.properties.protected){
                 // check if logged in
                 if (isLoggedIn()){
-                    getLinkContent(element);
+                    followLink(element);
                 }else{
                     // Redirect to Auth page
                     location.assign(routeProperties.properties.authURL);
                 }
 
             }else{
-                getLinkContent(element);
+                followLink(element);
             }
 
         }else{
             document.querySelector("body").innerText = "404";
         }
         
+    }
+
+    function followLink(element){
+        //An exception on the way (the app's preClickCallback, a malformed setup) ends the navigation
+        //it happened in, so the loader that navigation put up must not stay
+        let before  = navigationToken;
+        let loading = getLinkContent(element);
+        let token   = navigationToken;
+        loading.catch(function(error){
+            if (token != before){
+                //released, so clicking the link again tries again
+                if (pendingContent != null && pendingContent.token == token){
+                    pendingContent.node.dataset.state = "received";
+                    delete pendingContent.node.dataset.link;
+                    pendingContent = null;
+                }
+                hideLoader(token);
+            }
+            throw error;
+        });
     }
 
     function startRouter(){
@@ -283,7 +307,7 @@ var dataAttributes = { //data attributes name should be specified without the da
                 $$.ss("title").innerText = title;
 
                 //Mount the stored content and the route's sections together, once their stylesheets apply
-                let token           = beginNavigation();
+                let token           = beginNavigation({name: routeName, data: routeProperties.data});
                 let route           = {name: routeName, data: routeProperties.data};
                 let contentStage    = stageHtml(contentNode, parsedData.contents, true);
 
@@ -325,8 +349,12 @@ var dataAttributes = { //data attributes name should be specified without the da
         if (!addToHistory && !boot) return; //link opted out of history via the addToHistory data attribute
 
         var routeName   = routeProperties.name;
+        //The route's own loader is left out: it is a live object (elements, circular references), and
+        //Back/Forward reads it from routeConfigs
+        let properties  = Object.assign({}, routeProperties.properties);
+        delete properties.useLoader;
         let historyData = {
-            routeProperties: routeProperties,
+            routeProperties: Object.assign({}, routeProperties, {properties: properties}),
             contents: contents,
             elementId: elementId
         }
@@ -469,6 +497,16 @@ var dataAttributes = { //data attributes name should be specified without the da
         var xhr = $$.ajax({method:"GET", url:urlTarget}, "html");       
         
         xhr.addEventListener("load", function() {
+            //An exception before the content is mounted (full storage, for one) ends the navigation
+            try {
+                receive();
+            } catch (error) {
+                hideLoader(requestToken);
+                throw error;
+            }
+        });
+
+        function receive(){
 
             var callbackKey         = element.dataset[hyphenatedToCamel(dataAttributes.clickLoadCallback)];
             var usedloadCallBack    = null; 
@@ -534,6 +572,8 @@ var dataAttributes = { //data attributes name should be specified without the da
                             afterClickLoad(usedloadCallBack, element, routeName, callbackKey, routeData);
                         });
 
+                    }else{
+                        hideLoader(requestToken); //nothing will be mounted for this request
                     }
 
                 }else{//get and return only content
@@ -543,7 +583,7 @@ var dataAttributes = { //data attributes name should be specified without the da
             }else{
                 releaseFailed("404 not found\nThe resource URL "+urlTarget+ " cannot be found on this server");
             }
-        });
+        }
 
         //Reported to config.errorCallback, or the console without one; a blocking alert is no way to
         //tell a visitor. The node is released so clicking the link again refetches. A request with
@@ -558,6 +598,7 @@ var dataAttributes = { //data attributes name should be specified without the da
                 delete container.dataset.link;
             }
             if (pendingContent != null && pendingContent.link == requestedLink) pendingContent = null;
+            hideLoader(requestToken);
             if (requestToken == navigationToken) reportLoadError(element, routeName, message);
             else console.warn(message + " (a newer navigation had already replaced this request)");
         }
@@ -686,41 +727,92 @@ var dataAttributes = { //data attributes name should be specified without the da
         return stage;
     }
 
-    function beginNavigation(){
+    function isLoader(value){
+        return value !== null && typeof value == "object" && typeof value.show == "function" && typeof value.hide == "function";
+    }
+
+    function validateRouteLoaders(){
+        Object.entries(routeConfigs.routes).forEach(function(entry){
+            let useLoader = entry[1].useLoader;
+            if (useLoader === undefined || useLoader === false || isLoader(useLoader)) return;
+            if (useLoader !== true) throw new TypeError("routes['"+entry[0]+"'].useLoader must be true, false or an object with show() and hide() functions");
+            if (defaultLoader == null) throw new Error("Setup Incomplete: routes['"+entry[0]+"'].useLoader is true, but no default loader has been specified. Supply using the config.loader property, or give the route its own loader");
+        });
+    }
+
+    function switchLoader(route){
+        //Puts up the loader of the route being navigated to (null: none). A loader already up for
+        //the navigation this one replaces stays up when both use the same one, so it does not blink.
+        let useLoader   = route == null ? false : routeConfigs.routes[route.name].useLoader;
+        let next        = useLoader === true ? defaultLoader : (useLoader || null);
+        let previous    = shownLoader;
+
+        if (previous === next) return;
+        shownLoader = next;
+        if (previous != null) callLoader(previous, "hide");
+        if (next != null) callLoader(next, "show", route.name, route.data);
+    }
+
+    function hideLoader(token){
+        //Only the newest navigation takes the loader down: for an older one it is no longer its own
+        if (token == navigationToken) switchLoader(null);
+    }
+
+    function callLoader(loader, method, ...args){
+        //A loader that fails is logged and never stops the navigation it decorates
+        try {
+            Promise.resolve(loader[method](...args)).catch(report);
+        } catch (error) {
+            report(error);
+        }
+        function report(error){
+            console.error("The route loader's "+method+"() failed", error);
+        }
+    }
+
+    function beginNavigation(loaderRoute=null){
         //A newer navigation supersedes every fragment still waiting on its stylesheets, and the
-        //click callback of the one before it
+        //click callback of the one before it. loaderRoute: the route whose loader covers this
+        //navigation, null when no route content is on its way (and at boot, where the page is hidden)
         clearTimeout(clickCallbackTimer);
         clickCallbackTimer = null;
         activeStages.forEach(function(stage){ stage.cancel(); });
         activeStages = [];
-        return ++navigationToken;
+        navigationToken++;
+        switchLoader(loaderRoute);
+        return navigationToken;
     }
 
     async function mountWhenStyled(token, sectionStages, contentStage, flush, route){
         //Waits for the stylesheets of every staged fragment, then mounts them all in one task, so a
         //route's content and sections appear together and already styled. Resolves false, mounting
         //nothing, when a newer navigation began in the meantime.
-        let stages = (await sectionStages).slice();
-        if (contentStage != null) stages.push(contentStage);
+        try {
+            let stages = (await sectionStages).slice();
+            if (contentStage != null) stages.push(contentStage);
 
-        await Promise.all(stages.map(function(stage){ return stage.ready; }));
+            await Promise.all(stages.map(function(stage){ return stage.ready; }));
 
-        activeStages = activeStages.filter(function(stage){ return stages.indexOf(stage) == -1; });
-        if (token != navigationToken){
-            stages.forEach(function(stage){ stage.cancel(); });
-            return false;
+            activeStages = activeStages.filter(function(stage){ return stages.indexOf(stage) == -1; });
+            if (token != navigationToken){
+                stages.forEach(function(stage){ stage.cancel(); });
+                return false;
+            }
+
+            if (flush != undefined) flushElements(flush);
+            if (contentStage != null){
+                fireExitCallback();
+                contentStage.commit();
+                activeRoute = route;
+            }
+            stages.forEach(function(stage){
+                if (stage != contentStage) stage.commit();
+            });
+            return true;
+        } finally {
+            //mounted, or failed on the way: either way nothing is left to wait for
+            hideLoader(token);
         }
-
-        if (flush != undefined) flushElements(flush);
-        if (contentStage != null){
-            fireExitCallback();
-            contentStage.commit();
-            activeRoute = route;
-        }
-        stages.forEach(function(stage){
-            if (stage != contentStage) stage.commit();
-        });
-        return true;
     }
 
     function boot(){
@@ -904,7 +996,8 @@ var dataAttributes = { //data attributes name should be specified without the da
             //Clicking again a link whose content is still on its way changes nothing
             if (pendingContent != null && pendingContent.node == contentNode && pendingContent.link == dataLink && pendingContent.token == navigationToken) return;
 
-            token = beginNavigation();
+            //a link whose content the node already holds only reloads the sections: no loader
+            token = beginNavigation(contentNode.dataset.link != dataLink ? route : null);
             var sectionStages = stagePageSections(routeProperties, routeName);
 
             if(contentNode.dataset.link != dataLink){
@@ -1421,6 +1514,16 @@ var dataAttributes = { //data attributes name should be specified without the da
             set: function(value) {
                 validateFunction(value, "config.errorCallback property value must be a function");
                 errorCallback = value;
+            }
+        },
+        loader: {
+            set: function(value) {
+                //The default loader, for the routes with useLoader: true. A FontSplash fits as it is.
+                if (!isLoader(value)) throw new TypeError("config.loader property value must be an object with show() and hide() functions");
+                defaultLoader = value;
+            },
+            get: function() {
+                return defaultLoader;
             }
         },
         dataAttributeNames:{
